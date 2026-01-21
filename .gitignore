@@ -34,6 +34,11 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Generated files (Drift, Riverpod, JsonSerializable)
+**/*.g.dart
+**/*.config.dart
+**/*.freezed.dart
+
 # Symbolication related
 app.*.symbols
 
