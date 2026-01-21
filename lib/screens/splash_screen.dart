@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'bottom_navigation_screen.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -35,7 +35,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.primaryColor,
+      backgroundColor: AppColors.primaryIndigo,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

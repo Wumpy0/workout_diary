@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
 
 class BaseScreen extends StatelessWidget {
   final String title;
@@ -40,14 +40,14 @@ class BaseScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: isDark 
-                      ? AppTheme.primaryColor.withOpacity(0.15)
-                      : AppTheme.primaryLight,
+                      ? AppColors.primaryIndigo.withOpacity(0.15)
+                      : AppColors.primaryIndigoLight,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     icon,
                     size: 64,
-                    color: AppTheme.primaryColor,
+                    color: AppColors.primaryIndigo,
                   ),
                 ),
               if (icon != null) const SizedBox(height: 24),

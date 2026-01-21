@@ -21,13 +21,14 @@ migrate_working_dir/
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
-#.vscode/
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins-dependencies
+.flutter-plugins
 .pub-cache/
 .pub/
 /build/
@@ -43,3 +44,58 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Web related
+/web/flutter_service_worker.js
+/web/canvaskit/
+
+# macOS
+/macos/Flutter/GeneratedPluginRegistrant.dart
+/macos/Flutter/ephemeral/
+/macos/Podfile.lock
+
+# iOS
+/ios/Podfile
+/ios/Podfile.lock
+/ios/.symlinks/
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+/ios/Flutter/Flutter.xcframework
+/ios/Flutter/flutter_export_environment.sh
+/ios/Flutter/ephemeral/
+/ios/ServiceDefinitions.json
+/ios/Runner/GeneratedPluginRegistrant.h
+/ios/Runner/GeneratedPluginRegistrant.m
+/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+
+# Android
+/android/.gradle
+/android/app/local.properties
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/local.properties
+/android/.gradle/
+/android/build/
+/android/gradle.properties
+
+# Linux
+/linux/flutter/ephemeral/
+/linux/flutter/generated_plugins.cmake
+/linux/flutter/generated_plugins.txt
+
+# Windows
+/windows/flutter/ephemeral/
+/windows/flutter/generated_plugins.cmake
+/windows/flutter/generated_plugins.txt
+
+# Generated code files
+lib/generated_plugin_registrant.dart
+lib/generated_plugins.dart
+
+# Dependencies
+pubspec.lock
+
+# System files
+.DS_Store
+Thumbs.db

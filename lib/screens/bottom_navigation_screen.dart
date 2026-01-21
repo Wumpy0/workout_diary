@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/app_models.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'add_workout_screen.dart';
@@ -13,8 +14,15 @@ class BottomNavigationScreen extends StatefulWidget {
 class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
   int _selectedIndex = 0;
 
+  // Конфигурация навигации
+  static const List<NavItem> _navItems = [
+    NavItem(icon: Icons.home, label: 'Home'),
+    NavItem(icon: Icons.add, label: 'Add'),
+    NavItem(icon: Icons.person, label: 'Profile'),
+  ];
+
   // Список экранов
-  final List<Widget> _screens = const <Widget>[
+  static const List<Widget> _screens = <Widget>[
     HomeScreen(),
     AddWorkoutScreen(),
     ProfileScreen(),
@@ -33,20 +41,12 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
         showSelectedLabels: false,
         showUnselectedLabels: false,
         iconSize: 32,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.add),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: '',
-          ),
-        ],
+        items: _navItems
+            .map((item) => BottomNavigationBarItem(
+                  icon: Icon(item.icon),
+                  label: item.label,
+                ))
+            .toList(),
         onTap: (int index) {
           setState(() {
             _selectedIndex = index;
