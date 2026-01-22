@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../database/app_database.dart';
 import '../constants/app_constants.dart';
 import '../models/app_models.dart';
 import '../theme/app_colors.dart';
@@ -7,7 +8,14 @@ import '../widgets/stats_card.dart';
 import '../widgets/quick_action_button.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final AppDatabase database;
+  final int userId;
+
+  const HomeScreen({
+    super.key,
+    required this.database,
+    required this.userId,
+  });
 
   // Получить данные для статистики
   List<StatsItem> _getStatsData() {

@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
       title: 'Workout Diary',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark, // Используем тёмную тему
+      themeMode: ThemeMode.dark,
       home: const SplashScreen(),
       debugShowCheckedModeBanner: false,
     );

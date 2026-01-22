@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import '../database/app_database.dart';
 
 class AddWorkoutScreen extends StatelessWidget {
-  const AddWorkoutScreen({super.key});
+  final AppDatabase database;
+  final int userId;
+
+  const AddWorkoutScreen({
+    super.key,
+    required this.database,
+    required this.userId,
+  });
 
   @override
   Widget build(BuildContext context) {

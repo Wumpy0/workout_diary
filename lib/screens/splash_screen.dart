@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'bottom_navigation_screen.dart';
+import '../database/app_database.dart';
+import '../repositories/exercise_repository.dart';
+import '../repositories/workout_repository.dart';
 import '../theme/app_colors.dart';
+import 'add_workout_screen.dart';
+import 'bottom_navigation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -11,25 +17,70 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  late AppDatabase _database;
+  late ExerciseRepository _exerciseRepo;
+  late WorkoutRepository _workoutRepo;
+
   @override
   void initState() {
     super.initState();
-    _initializeApp();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _initializeApp();
+    });
   }
 
   Future<void> _initializeApp() async {
-    // Симуляция инициализации приложения
-    await Future.delayed(const Duration(milliseconds: 5000));
+    try {
+      // Инициализация БД
+      _database = AppDatabase();
+      _exerciseRepo = ExerciseRepository(database: _database);
+      _workoutRepo = WorkoutRepository(database: _database);
 
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const BottomNavigationScreen(),
-          maintainState: false,
-        ),
-      );
+      // Инициализация упражнений только при первом запуске
+      final prefs = await SharedPreferences.getInstance();
+      final isDbInitialized = prefs.getBool('isDbInitialized') ?? false;
+      if (!isDbInitialized) {
+        await _exerciseRepo.initializeDefaultExercises();
+        await prefs.setBool('isDbInitialized', true);
+      }
+
+      // Проверяем наличие активной тренировки
+      const userId = 1;
+      final hasOngoing = await _workoutRepo.hasOngoingWorkout(userId);
+
+      if (!mounted) return;
+
+      _navigateToNextScreen(hasOngoing, userId);
+    } catch (e) {
+      print('Ошибка инициализации: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка: $e')),
+        );
+      }
     }
+  }
+
+  void _navigateToNextScreen(bool hasOngoing, int userId) {
+    if (!mounted) return;
+
+    final targetScreen = hasOngoing
+        ? AddWorkoutScreen(
+            database: _database,
+            userId: userId,
+          )
+        : BottomNavigationScreen(
+            database: _database,
+            userId: userId,
+          );
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => targetScreen,
+        maintainState: false,
+      ),
+    );
   }
 
   @override
@@ -40,64 +91,81 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Logo/Icon
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.2),
-              ),
-              child: const Icon(
-                Icons.fitness_center,
-                size: 80,
-                color: Colors.white,
-              ),
-            ),
+            _buildLogo(),
             const SizedBox(height: 40),
-            // App Title
-            const Text(
-              'Workout Diary',
-              style: TextStyle(
-                fontSize: 44,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                letterSpacing: 1.2,
-              ),
-            ),
+            _buildTitle(),
             const SizedBox(height: 12),
-            const Text(
-              'Ваш спортивный дневник',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-                color: Colors.white70,
-                letterSpacing: 0.5,
-              ),
-            ),
+            _buildSubtitle(),
             const SizedBox(height: 60),
-            // Loading Indicator
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.1),
-              ),
-              child: const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                strokeWidth: 3,
-              ),
-            ),
+            _buildLoadingIndicator(),
             const SizedBox(height: 40),
-            const Text(
-              'Загрузка...',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.white70,
-              ),
-            ),
+            _buildLoadingText(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLogo() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.2),
+      ),
+      child: const Icon(
+        Icons.fitness_center,
+        size: 80,
+        color: Colors.white,
+      ),
+    );
+  }
+
+  Widget _buildTitle() {
+    return const Text(
+      'Workout Diary',
+      style: TextStyle(
+        fontSize: 44,
+        fontWeight: FontWeight.w900,
+        color: Colors.white,
+        letterSpacing: 1.2,
+      ),
+    );
+  }
+
+  Widget _buildSubtitle() {
+    return const Text(
+      'Ваш спортивный дневник',
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w400,
+        color: Colors.white70,
+        letterSpacing: 0.5,
+      ),
+    );
+  }
+
+  Widget _buildLoadingIndicator() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.1),
+      ),
+      child: const CircularProgressIndicator(
+        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+        strokeWidth: 3,
+      ),
+    );
+  }
+
+  Widget _buildLoadingText() {
+    return const Text(
+      'Загрузка...',
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: Colors.white70,
       ),
     );
   }

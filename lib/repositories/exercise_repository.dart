@@ -52,11 +52,10 @@ class ExerciseRepository {
   Future<int> deleteExercise(int exerciseId) =>
     _database.deleteExercise(exerciseId);
 
-  /// Инициализировать базовые упражнения (вызвать один раз при первом запуске)
+  /// Инициализировать базовые упражнения (вызывается только один раз при первом запуске)
+  /// Флаг в SharedPreferences гарантирует, что это выполнится только один раз
+  /// Обработка дубликатов добавлена на случай рассинхронизации
   Future<void> initializeDefaultExercises() async {
-    final existing = await getAllExercises();
-    if (existing.isNotEmpty) return; // Уже инициализированы
-
     final defaultExercises = [
       // Грудь
       ('Жим лёжа', 'Грудь', 'Compound', 'Базовое упражнение для грудных мышц'),
@@ -91,13 +90,22 @@ class ExerciseRepository {
       ('Подъём ног', 'Кор', 'Isolation', 'Подъём ног в висе'),
     ];
 
+    // Добавляем упражнения с обработкой дубликатов
     for (final (name, muscleGroup, type, description) in defaultExercises) {
-      await createExercise(
-        name: name,
-        muscleGroup: muscleGroup,
-        type: type,
-        description: description,
-      );
+      try {
+        await createExercise(
+          name: name,
+          muscleGroup: muscleGroup,
+          type: type,
+          description: description,
+        );
+      } catch (e) {
+        // Пропускаем, если упражнение уже существует (UNIQUE constraint)
+        if (e.toString().contains('UNIQUE constraint') || e.toString().contains('2067')) {
+          continue;
+        }
+        rethrow; // Пробрасываем другие ошибки
+      }
     }
   }
 

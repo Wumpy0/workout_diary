@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import '../database/app_database.dart';
 import '../models/app_models.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'add_workout_screen.dart';
 
 class BottomNavigationScreen extends StatefulWidget {
-  const BottomNavigationScreen({super.key});
+  final AppDatabase database;
+  final int userId;
+
+  const BottomNavigationScreen({
+    super.key,
+    required this.database,
+    required this.userId,
+  });
 
   @override
   State<BottomNavigationScreen> createState() => _BottomNavigationScreenState();
@@ -21,12 +29,27 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
     NavItem(icon: Icons.person, label: 'Profile'),
   ];
 
-  // Список экранов
-  static const List<Widget> _screens = <Widget>[
-    HomeScreen(),
-    AddWorkoutScreen(),
-    ProfileScreen(),
-  ];
+  // Список экранов (получаем через метод для передачи параметров)
+  late final List<Widget> _screens;
+
+  @override
+  void initState() {
+    super.initState();
+    _screens = <Widget>[
+      HomeScreen(
+        database: widget.database,
+        userId: widget.userId,
+      ),
+      AddWorkoutScreen(
+        database: widget.database,
+        userId: widget.userId,
+      ),
+      ProfileScreen(
+        database: widget.database,
+        userId: widget.userId,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {

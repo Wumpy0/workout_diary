@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import '../database/app_database.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final AppDatabase database;
+  final int userId;
+
+  const ProfileScreen({
+    super.key,
+    required this.database,
+    required this.userId,
+  });
 
   @override
   Widget build(BuildContext context) {

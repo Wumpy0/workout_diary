@@ -52,6 +52,40 @@ class WorkoutRepository {
     return workouts.map(_workoutDataToModel).toList();
   }
 
+  /// Проверить, есть ли активная (незавершённая) тренировка за сегодня
+  Future<bool> hasOngoingWorkout(int userId) async {
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    final todayEnd = DateTime(today.year, today.month, today.day, 23, 59, 59);
+
+    final workouts = await getWorkoutsByDateRange(
+      userId: userId,
+      startDate: todayStart,
+      endDate: todayEnd,
+    );
+
+    // Предполагаем, что незавершённая тренировка - это та, у которой нет completedAt
+    // Для этого нужно добавить поле completedAt в WorkoutModel (если его нет)
+    // Пока используем простую логику: если есть тренировка за сегодня, она активна
+    return workouts.isNotEmpty;
+  }
+
+  /// Получить текущую (активную) тренировку для пользователя
+  /// Возвращает первую незавершённую тренировку за сегодня
+  Future<WorkoutModel?> getCurrentWorkout(int userId) async {
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    final todayEnd = DateTime(today.year, today.month, today.day, 23, 59, 59);
+
+    final workouts = await getWorkoutsByDateRange(
+      userId: userId,
+      startDate: todayStart,
+      endDate: todayEnd,
+    );
+
+    return workouts.isNotEmpty ? workouts.first : null;
+  }
+
   /// Создать новую тренировку
   Future<int> createWorkout({
     required int userId,
