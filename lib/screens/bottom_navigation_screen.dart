@@ -8,11 +8,13 @@ import 'add_workout_screen.dart';
 class BottomNavigationScreen extends StatefulWidget {
   final AppDatabase database;
   final int userId;
+  final int initialIndex;
 
   const BottomNavigationScreen({
     super.key,
     required this.database,
     required this.userId,
+    this.initialIndex = 0,
   });
 
   @override
@@ -20,7 +22,7 @@ class BottomNavigationScreen extends StatefulWidget {
 }
 
 class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
-  int _selectedIndex = 0;
+  late int _selectedIndex;
 
   // Конфигурация навигации
   static const List<NavItem> _navItems = [
@@ -35,6 +37,7 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedIndex = widget.initialIndex;
     _screens = <Widget>[
       HomeScreen(
         database: widget.database,

@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/app_database.dart';
 import '../repositories/exercise_repository.dart';
 import '../repositories/workout_repository.dart';
+import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
-import 'add_workout_screen.dart';
 import 'bottom_navigation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -52,7 +52,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
       _navigateToNextScreen(hasOngoing, userId);
     } catch (e) {
-      print('Ошибка инициализации: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Ошибка: $e')),
@@ -64,20 +63,19 @@ class _SplashScreenState extends State<SplashScreen> {
   void _navigateToNextScreen(bool hasOngoing, int userId) {
     if (!mounted) return;
 
-    final targetScreen = hasOngoing
-        ? AddWorkoutScreen(
-            database: _database,
-            userId: userId,
-          )
-        : BottomNavigationScreen(
-            database: _database,
-            userId: userId,
-          );
+    // Всегда открываем BottomNavigationScreen
+    // Если есть активная тренировка, открываем с индексом 1 (AddWorkoutScreen)
+    // Иначе открываем с индексом 0 (HomeScreen)
+    final initialIndex = hasOngoing ? 1 : 0;
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => targetScreen,
+        builder: (context) => BottomNavigationScreen(
+          database: _database,
+          userId: userId,
+          initialIndex: initialIndex,
+        ),
         maintainState: false,
       ),
     );
@@ -111,11 +109,11 @@ class _SplashScreenState extends State<SplashScreen> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withOpacity(AppConstants.opacityMedium),
       ),
       child: const Icon(
         Icons.fitness_center,
-        size: 80,
+        size: AppConstants.iconSizeXXXLarge,
         color: Colors.white,
       ),
     );
@@ -125,7 +123,7 @@ class _SplashScreenState extends State<SplashScreen> {
     return const Text(
       'Workout Diary',
       style: TextStyle(
-        fontSize: 44,
+        fontSize: AppConstants.fontSizeTitle,
         fontWeight: FontWeight.w900,
         color: Colors.white,
         letterSpacing: 1.2,
@@ -147,10 +145,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Widget _buildLoadingIndicator() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppConstants.paddingLarge),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withOpacity(0.1),
+        color: Colors.white.withOpacity(AppConstants.opacityLight),
       ),
       child: const CircularProgressIndicator(
         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),

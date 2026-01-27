@@ -12,6 +12,7 @@ class WorkoutModel {
   final double intensityAvg;
   final double fatigueAvg;
   final DateTime createdAt;
+  final DateTime? completedAt;
 
   const WorkoutModel({
     required this.workoutId,
@@ -24,6 +25,7 @@ class WorkoutModel {
     this.intensityAvg = 0,
     this.fatigueAvg = 0,
     required this.createdAt,
+    this.completedAt,
   });
 
   /// Конвертировать в JSON
@@ -38,6 +40,7 @@ class WorkoutModel {
     'intensity_avg': intensityAvg,
     'fatigue_avg': fatigueAvg,
     'created_at': createdAt.toIso8601String(),
+    'completed_at': completedAt?.toIso8601String(),
   };
 
   /// Из JSON
@@ -52,6 +55,7 @@ class WorkoutModel {
     intensityAvg: json['intensity_avg'] as double? ?? 0,
     fatigueAvg: json['fatigue_avg'] as double? ?? 0,
     createdAt: DateTime.parse(json['created_at'] as String),
+    completedAt: json['completed_at'] != null ? DateTime.parse(json['completed_at'] as String) : null,
   );
 
   /// Копировать с изменениями
@@ -66,6 +70,7 @@ class WorkoutModel {
     double? intensityAvg,
     double? fatigueAvg,
     DateTime? createdAt,
+    DateTime? completedAt,
   }) =>
     WorkoutModel(
       workoutId: workoutId ?? this.workoutId,
@@ -78,6 +83,7 @@ class WorkoutModel {
       intensityAvg: intensityAvg ?? this.intensityAvg,
       fatigueAvg: fatigueAvg ?? this.fatigueAvg,
       createdAt: createdAt ?? this.createdAt,
+      completedAt: completedAt ?? this.completedAt,
     );
 
   @override

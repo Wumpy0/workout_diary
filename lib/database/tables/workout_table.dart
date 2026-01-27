@@ -35,4 +35,7 @@ class Workouts extends Table {
 
   /// Дата создания записи в БД
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Дата завершения тренировки (null если тренировка не завершена)
+  DateTimeColumn get completedAt => dateTime().nullable()();
 }
