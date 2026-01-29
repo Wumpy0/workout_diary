@@ -1,88 +1,51 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../database/app_database.dart';
-import '../repositories/exercise_repository.dart';
-import '../repositories/workout_repository.dart';
 import '../constants/app_constants.dart';
+import '../providers/providers.dart';
 import '../theme/app_colors.dart';
 import 'bottom_navigation_screen.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Инициализируем приложение
+    final initAsync = ref.watch(appInitializationProvider);
+    // Проверяем наличие активной тренировки
+    final hasOngoingAsync = ref.watch(hasOngoingWorkoutProvider);
 
-class _SplashScreenState extends State<SplashScreen> {
-  late AppDatabase _database;
-  late ExerciseRepository _exerciseRepo;
-  late WorkoutRepository _workoutRepo;
+    return initAsync.when(
+      loading: () => _buildLoadingScreen(),
+      error: (err, stack) => _buildErrorScreen(err.toString()),
+      data: (_) {
+        // Инициализация завершена, проверяем активную тренировку
+        return hasOngoingAsync.when(
+          loading: () => _buildLoadingScreen(),
+          error: (err, stack) => _buildErrorScreen(err.toString()),
+          data: (hasOngoing) {
+            // Навигация на основе наличия активной тренировки
+            Future.microtask(() {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => BottomNavigationScreen(
+                    initialIndex: hasOngoing ? 1 : 0,
+                  ),
+                  maintainState: false,
+                ),
+              );
+            });
 
-  @override
-  void initState() {
-    super.initState();
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _initializeApp();
-    });
-  }
-
-  Future<void> _initializeApp() async {
-    try {
-      // Инициализация БД
-      _database = AppDatabase();
-      _exerciseRepo = ExerciseRepository(database: _database);
-      _workoutRepo = WorkoutRepository(database: _database);
-
-      // Инициализация упражнений только при первом запуске
-      final prefs = await SharedPreferences.getInstance();
-      final isDbInitialized = prefs.getBool('isDbInitialized') ?? false;
-      if (!isDbInitialized) {
-        await _exerciseRepo.initializeDefaultExercises();
-        await prefs.setBool('isDbInitialized', true);
-      }
-
-      // Проверяем наличие активной тренировки
-      const userId = 1;
-      final hasOngoing = await _workoutRepo.hasOngoingWorkout(userId);
-
-      if (!mounted) return;
-
-      _navigateToNextScreen(hasOngoing, userId);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка: $e')),
+            return _buildLoadingScreen();
+          },
         );
-      }
-    }
-  }
-
-  void _navigateToNextScreen(bool hasOngoing, int userId) {
-    if (!mounted) return;
-
-    // Всегда открываем BottomNavigationScreen
-    // Если есть активная тренировка, открываем с индексом 1 (AddWorkoutScreen)
-    // Иначе открываем с индексом 0 (HomeScreen)
-    final initialIndex = hasOngoing ? 1 : 0;
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => BottomNavigationScreen(
-          database: _database,
-          userId: userId,
-          initialIndex: initialIndex,
-        ),
-        maintainState: false,
-      ),
+      },
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildLoadingScreen() {
     return Scaffold(
       backgroundColor: AppColors.primaryIndigo,
       body: Center(
@@ -98,6 +61,45 @@ class _SplashScreenState extends State<SplashScreen> {
             _buildLoadingIndicator(),
             const SizedBox(height: 40),
             _buildLoadingText(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorScreen(String error) {
+    return Scaffold(
+      backgroundColor: AppColors.primaryIndigo,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: AppConstants.iconSizeXLarge,
+              color: Colors.white,
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Ошибка инициализации',
+              style: TextStyle(
+                fontSize: AppConstants.fontSizeLarge,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                error,
+                style: const TextStyle(
+                  fontSize: AppConstants.fontSizeMedium,
+                  color: Colors.white70,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
           ],
         ),
       ),

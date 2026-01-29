@@ -1,249 +1,137 @@
 import 'package:flutter/material.dart';
-import 'package:drift/drift.dart' hide Column;
-import '../database/app_database.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../constants/app_constants.dart';
+import '../models/database/user_model.dart';
+import '../providers/providers.dart';
 import '../theme/app_colors.dart';
 
-class ProfileScreen extends StatefulWidget {
-  final AppDatabase database;
-  final int userId;
-
-  const ProfileScreen({
-    super.key,
-    required this.database,
-    required this.userId,
-  });
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(currentUserProvider);
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  late UserData? _user;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUser();
-  }
-
-  Future<void> _loadUser() async {
-    try {
-      final user = await widget.database.getUserById(widget.userId);
-      setState(() {
-        _user = user;
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _updateUserField(String field, dynamic value) async {
-    if (_user == null) return;
-
-    try {
-      UserData updatedUser = _user!;
-
-      switch (field) {
-        case 'name':
-          updatedUser = _user!.copyWith(name: value as String);
-          break;
-        case 'email':
-          updatedUser = _user!.copyWith(email: value as String);
-          break;
-        case 'birthDate':
-          updatedUser = _user!.copyWith(birthDate: Value(value as DateTime?));
-          break;
-        case 'gender':
-          updatedUser = _user!.copyWith(gender: Value(value as String?));
-          break;
-        case 'height':
-          updatedUser = _user!.copyWith(height: Value(value as double?));
-          break;
-      }
-
-      await widget.database.updateUser(updatedUser);
-      setState(() => _user = updatedUser);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Профиль обновлен'),
-            backgroundColor: AppColors.successGreen,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Ошибка при обновлении профиля'),
-          backgroundColor: AppColors.dangerRed,
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
+    return userAsync.when(
+      loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
-      );
-    }
+      ),
+      error: (err, stack) => Scaffold(
+        body: Center(
+          child: Text('Ошибка: $err'),
+        ),
+      ),
+      data: (user) {
+        if (user == null) {
+          return Scaffold(
+            body: _buildCreateUserScreen(context, ref),
+          );
+        }
 
-    if (_user == null) {
-      return Scaffold(
-        body: _buildCreateUserScreen(),
-      );
-    }
-
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              // Header with avatar
-              _buildProfileHeader(),
-              // Profile fields
-              Padding(
-                padding: const EdgeInsets.all(AppConstants.paddingLarge),
-                child: Column(
-                  children: [
-                  _ProfileField(
-                    label: 'Имя',
-                    value: _user!.name,
-                    icon: Icons.person,
-                    onEdit: (newValue) => _updateUserField('name', newValue),
-                  ),
-                  _ProfileField(
-                    label: 'Email',
-                    value: _user!.email,
-                    icon: Icons.email,
-                    keyboardType: TextInputType.emailAddress,
-                    onEdit: (newValue) => _updateUserField('email', newValue),
-                  ),
-                  _ProfileField(
-                    label: 'Дата рождения',
-                    value: _user!.birthDate != null
-                        ? _formatDate(_user!.birthDate!)
-                        : 'Не указана',
-                    icon: Icons.calendar_today,
-                    onEdit: (newValue) async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: _user!.birthDate ?? DateTime.now(),
-                        firstDate: DateTime(1950),
-                        lastDate: DateTime.now(),
-                      );
-                      if (date != null) {
-                        _updateUserField('birthDate', date);
-                      }
-                    },
-                    isDate: true,
-                  ),
-                  _ProfileField(
-                    label: 'Пол',
-                    value: _user!.gender ?? 'Не указан',
-                    icon: Icons.wc,
-                    onEdit: (newValue) async {
-                      final selected = await showDialog<String>(
-                        context: context,
-                        builder: (context) => _GenderDialog(
-                          currentValue: _user!.gender,
+        return Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  _buildProfileHeader(context, user),
+                  Padding(
+                    padding: const EdgeInsets.all(AppConstants.paddingLarge),
+                    child: Column(
+                      children: [
+                        _ProfileField(
+                          label: 'Имя',
+                          value: user.name,
+                          icon: Icons.person,
+                          onEdit: (newValue) => _updateUserField(
+                            ref,
+                            'name',
+                            newValue,
+                            user,
+                          ),
                         ),
-                      );
-                      if (selected != null) {
-                        _updateUserField('gender', selected);
-                      }
-                    },
-                    isDropdown: true,
-                  ),
-                  _ProfileField(
-                    label: 'Рост (см)',
-                    value: _user!.height != null
-                        ? _user!.height!.toStringAsFixed(1)
-                        : 'Не указан',
-                    icon: Icons.height,
-                    keyboardType: TextInputType.number,
-                    onEdit: (newValue) => _updateUserField(
-                      'height',
-                      double.tryParse(newValue),
+                        _ProfileField(
+                          label: 'Email',
+                          value: user.email,
+                          icon: Icons.email,
+                          keyboardType: TextInputType.emailAddress,
+                          onEdit: (newValue) => _updateUserField(
+                            ref,
+                            'email',
+                            newValue,
+                            user,
+                          ),
+                        ),
+                        _ProfileField(
+                          label: 'Дата рождения',
+                          value: user.birthDate != null
+                              ? _formatDate(user.birthDate!)
+                              : 'Не указана',
+                          icon: Icons.calendar_today,
+                          onEdit: (newValue) async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: user.birthDate ?? DateTime.now(),
+                              firstDate: DateTime(1950),
+                              lastDate: DateTime.now(),
+                            );
+                            if (date != null) {
+                              _updateUserField(ref, 'birthDate', date, user);
+                            }
+                          },
+                          isDate: true,
+                        ),
+                        _ProfileField(
+                          label: 'Пол',
+                          value: user.gender ?? 'Не указан',
+                          icon: Icons.wc,
+                          onEdit: (newValue) async {
+                            final selected = await showDialog<String>(
+                              context: context,
+                              builder: (context) => _GenderDialog(
+                                currentValue: user.gender,
+                              ),
+                            );
+                            if (selected != null) {
+                              _updateUserField(ref, 'gender', selected, user);
+                            }
+                          },
+                          isDropdown: true,
+                        ),
+                        _ProfileField(
+                          label: 'Рост (см)',
+                          value: user.height != null
+                              ? user.height!.toStringAsFixed(1)
+                              : 'Не указан',
+                          icon: Icons.height,
+                          keyboardType: TextInputType.number,
+                          onEdit: (newValue) => _updateUserField(
+                            ref,
+                            'height',
+                            double.tryParse(newValue),
+                            user,
+                          ),
+                        ),
+                        _ProfileField(
+                          label: 'Дата создания профиля',
+                          value: _formatDate(user.createdAt),
+                          icon: Icons.info,
+                          onEdit: null,
+                          isReadOnly: true,
+                        ),
+                      ],
                     ),
-                  ),
-                  _ProfileField(
-                    label: 'Дата создания профиля',
-                    value: _formatDate(_user!.createdAt),
-                    icon: Icons.info,
-                    onEdit: null, // Read-only
-                    isReadOnly: true,
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildProfileHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppConstants.paddingXXLarge,
-        horizontal: AppConstants.paddingLarge,
-      ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primaryIndigo.withOpacity(0.1),
-            AppColors.primaryIndigo.withOpacity(0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppConstants.paddingXLarge),
-            decoration: BoxDecoration(
-              color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityMedium),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person,
-              size: AppConstants.iconSizeXLarge,
-              color: AppColors.primaryIndigo,
-            ),
-          ),
-          const SizedBox(height: AppConstants.paddingXLarge),
-          Text(
-            _user!.name,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: AppConstants.paddingXSmall),
-          Text(
-            _user!.email,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF94A3B8),
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day}.${date.month}.${date.year}';
-  }
-
-  Widget _buildCreateUserScreen() {
+  Widget _buildCreateUserScreen(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -277,20 +165,88 @@ class _ProfileScreenState extends State<ProfileScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
-            _CreateUserForm(
-              database: widget.database,
-              userId: widget.userId,
-              onUserCreated: _loadUser,
-            ),
+            _CreateUserForm(onUserCreated: () {
+              ref.invalidate(currentUserProvider);
+            }),
             const SizedBox(height: 40),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildProfileHeader(BuildContext context, UserModel user) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppConstants.paddingXXLarge,
+        horizontal: AppConstants.paddingLarge,
+      ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryIndigo.withOpacity(0.1),
+            AppColors.primaryIndigo.withOpacity(0.05),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppConstants.paddingXLarge),
+            decoration: BoxDecoration(
+              color: AppColors.primaryIndigo
+                  .withOpacity(AppConstants.opacityMedium),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.person,
+              size: AppConstants.iconSizeXLarge,
+              color: AppColors.primaryIndigo,
+            ),
+          ),
+          const SizedBox(height: AppConstants.paddingXLarge),
+          Text(
+            user.name,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+          const SizedBox(height: AppConstants.paddingXSmall),
+          Text(
+            user.email,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: const Color(0xFF94A3B8),
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}.${date.month}.${date.year}';
+  }
+
+  Future<void> _updateUserField(
+    WidgetRef ref,
+    String field,
+    dynamic value,
+    UserModel user,
+  ) async {
+    final userUseCases = ref.read(userUseCasesProvider);
+
+    try {
+      // Use Cases сам обновит поле и сохранит данные
+      await userUseCases.updateUserField(field, value, user);
+      ref.invalidate(currentUserProvider);
+    } catch (e) {
+      debugPrint('Error updating user: $e');
+    }
+  }
 }
 
-/// Profile field widget
 class _ProfileField extends StatelessWidget {
   final String label;
   final String value;
@@ -358,14 +314,20 @@ class _ProfileField extends StatelessWidget {
                       children: [
                         Text(
                           label,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(
                                 color: const Color(0xFF94A3B8),
                               ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           value,
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),
                           overflow: TextOverflow.ellipsis,
@@ -389,12 +351,7 @@ class _ProfileField extends StatelessWidget {
   }
 
   void _showEditDialog(BuildContext context) {
-    if (isDate) {
-      onEdit?.call('');
-      return;
-    }
-
-    if (isDropdown) {
+    if (isDate || isDropdown) {
       onEdit?.call('');
       return;
     }
@@ -474,7 +431,6 @@ class _ProfileField extends StatelessWidget {
   }
 }
 
-/// Gender selection dialog
 class _GenderDialog extends StatelessWidget {
   final String? currentValue;
 
@@ -557,22 +513,16 @@ class _GenderDialog extends StatelessWidget {
   }
 }
 
-class _CreateUserForm extends StatefulWidget {
-  final AppDatabase database;
-  final int userId;
+class _CreateUserForm extends ConsumerStatefulWidget {
   final VoidCallback onUserCreated;
 
-  const _CreateUserForm({
-    required this.database,
-    required this.userId,
-    required this.onUserCreated,
-  });
+  const _CreateUserForm({required this.onUserCreated});
 
   @override
-  State<_CreateUserForm> createState() => _CreateUserFormState();
+  ConsumerState<_CreateUserForm> createState() => _CreateUserFormState();
 }
 
-class _CreateUserFormState extends State<_CreateUserForm> {
+class _CreateUserFormState extends ConsumerState<_CreateUserForm> {
   late TextEditingController _nameController;
   late TextEditingController _emailController;
   late TextEditingController _heightController;
@@ -605,7 +555,11 @@ class _CreateUserFormState extends State<_CreateUserForm> {
     setState(() => _isLoading = true);
 
     try {
-      await widget.database.createUser(
+      final userUseCases = ref.read(userUseCasesProvider);
+
+      // Используем бизнес-логику из Use Cases
+      // Это включает валидацию email, проверку уникальности и другую логику
+      await userUseCases.createUserProfile(
         name: _nameController.text,
         email: _emailController.text,
         birthDate: _birthDate,
@@ -622,6 +576,8 @@ class _CreateUserFormState extends State<_CreateUserForm> {
             backgroundColor: AppColors.successGreen,
           ),
         );
+
+        ref.invalidate(currentUserProvider);
         widget.onUserCreated();
       }
     } catch (e) {
@@ -649,7 +605,6 @@ class _CreateUserFormState extends State<_CreateUserForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Имя
         Text('Имя *', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
         TextField(
@@ -664,8 +619,6 @@ class _CreateUserFormState extends State<_CreateUserForm> {
           ),
         ),
         const SizedBox(height: 16),
-
-        // Email
         Text('Email *', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
         TextField(
@@ -681,8 +634,6 @@ class _CreateUserFormState extends State<_CreateUserForm> {
           ),
         ),
         const SizedBox(height: 16),
-
-        // Дата рождения
         Text('Дата рождения', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
         InkWell(
@@ -718,8 +669,6 @@ class _CreateUserFormState extends State<_CreateUserForm> {
           ),
         ),
         const SizedBox(height: 16),
-
-        // Пол
         Text('Пол', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
         Row(
@@ -796,8 +745,6 @@ class _CreateUserFormState extends State<_CreateUserForm> {
           ],
         ),
         const SizedBox(height: 16),
-
-        // Рост
         Text('Рост (см)', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
         TextField(
@@ -813,8 +760,6 @@ class _CreateUserFormState extends State<_CreateUserForm> {
           ),
         ),
         const SizedBox(height: 24),
-
-        // Кнопка создания
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(

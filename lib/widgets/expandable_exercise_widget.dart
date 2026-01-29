@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import '../database/app_database.dart';
+import '../models/database/exercise_model.dart';
+import '../models/database/set_model.dart';
 import '../theme/app_colors.dart';
 
 /// Развёртываемый виджет упражнения с подходами
 class ExpandableExerciseWidget extends StatefulWidget {
-  final ExerciseData exercise;
-  final List<SetData> sets;
+  final ExerciseModel exercise;
+  final List<SetModel> sets;
   final VoidCallback onAddSet;
   final VoidCallback onRemoveExercise;
 
@@ -205,7 +206,7 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
 
 /// Widget для отображения строки подхода
 class _SetRow extends StatelessWidget {
-  final SetData set;
+  final SetModel set;
   final int index;
 
   const _SetRow({

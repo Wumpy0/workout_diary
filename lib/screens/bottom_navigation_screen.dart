@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
-import '../database/app_database.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/app_models.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'add_workout_screen.dart';
 
-class BottomNavigationScreen extends StatefulWidget {
-  final AppDatabase database;
-  final int userId;
+class BottomNavigationScreen extends ConsumerStatefulWidget {
   final int initialIndex;
 
   const BottomNavigationScreen({
     super.key,
-    required this.database,
-    required this.userId,
     this.initialIndex = 0,
   });
 
   @override
-  State<BottomNavigationScreen> createState() => _BottomNavigationScreenState();
+  ConsumerState<BottomNavigationScreen> createState() =>
+      _BottomNavigationScreenState();
 }
 
-class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
+class _BottomNavigationScreenState
+    extends ConsumerState<BottomNavigationScreen> {
   late int _selectedIndex;
 
   // Конфигурация навигации
@@ -31,7 +30,7 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
     NavItem(icon: Icons.person, label: 'Profile'),
   ];
 
-  // Список экранов (получаем через метод для передачи параметров)
+  // Список экранов
   late final List<Widget> _screens;
 
   @override
@@ -39,18 +38,9 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
     super.initState();
     _selectedIndex = widget.initialIndex;
     _screens = <Widget>[
-      HomeScreen(
-        database: widget.database,
-        userId: widget.userId,
-      ),
-      AddWorkoutScreen(
-        database: widget.database,
-        userId: widget.userId,
-      ),
-      ProfileScreen(
-        database: widget.database,
-        userId: widget.userId,
-      ),
+      const HomeScreen(),
+      const AddWorkoutScreen(),
+      const ProfileScreen(),
     ];
   }
 

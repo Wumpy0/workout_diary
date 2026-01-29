@@ -57,3 +57,4 @@ class NavItem {
     required this.label,
   });
 }
+

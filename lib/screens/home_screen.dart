@@ -1,21 +1,15 @@
 import 'package:flutter/material.dart';
-import '../database/app_database.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../constants/app_constants.dart';
 import '../models/app_models.dart';
 import '../theme/app_colors.dart';
-import '../widgets/workout_card.dart';
-import '../widgets/stats_card.dart';
 import '../widgets/quick_action_button.dart';
+import '../widgets/stats_card.dart';
+import '../widgets/workout_card.dart';
 
-class HomeScreen extends StatelessWidget {
-  final AppDatabase database;
-  final int userId;
-
-  const HomeScreen({
-    super.key,
-    required this.database,
-    required this.userId,
-  });
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
 
   // Получить данные для статистики
   List<StatsItem> _getStatsData() {
@@ -107,7 +101,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final stats = _getStatsData();
     final workouts = _getWorkoutData(context);
     final actions = _getQuickActionsData(context);

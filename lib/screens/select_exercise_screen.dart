@@ -1,63 +1,54 @@
 import 'package:flutter/material.dart';
-import '../database/app_database.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/database/exercise_model.dart';
+import '../providers/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/dialogs.dart';
 
-class SelectExerciseScreen extends StatefulWidget {
-  final AppDatabase database;
+class SelectExerciseScreen extends ConsumerWidget {
+  const SelectExerciseScreen({super.key});
 
-  const SelectExerciseScreen({
-    super.key,
-    required this.database,
-  });
-
-  @override
-  State<SelectExerciseScreen> createState() => _SelectExerciseScreenState();
-}
-
-class _SelectExerciseScreenState extends State<SelectExerciseScreen> {
-  late Future<List<ExerciseData>> _exercisesFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _exercisesFuture = widget.database.getAllExercises();
-  }
-
-  Future<void> _addNewExercise() async {
+  Future<void> _addNewExercise(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final exerciseData = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (context) => const AddNewExerciseDialog(),
     );
 
-    if (exerciseData != null && mounted) {
+    if (exerciseData != null && context.mounted) {
       try {
-        await widget.database.createExercise(
+        final exerciseUseCases = ref.read(exerciseUseCasesProvider);
+        
+        // Используем бизнес-логику из Use Cases
+        // Это включает валидацию, проверку уникальности и другую логику
+        await exerciseUseCases.createNewExercise(
           name: exerciseData['name'] as String,
           muscleGroup: exerciseData['muscleGroup'] as String,
           type: exerciseData['type'] as String,
           description: exerciseData['description'] as String,
         );
 
-        setState(() {
-          _exercisesFuture = widget.database.getAllExercises();
-        });
+        // Инвалидируем провайдер упражнений, чтобы перезагрузить список
+        ref.invalidate(exercisesStreamProvider);
 
-        if (mounted) {
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Упражнение создано!'),
+            const SnackBar(
+              content: Text('Упражнение создано!'),
               backgroundColor: AppColors.successGreen,
             ),
           );
         }
       } catch (e) {
-        _showErrorSnackBar('Ошибка при создании упражнения');
+        _showErrorSnackBar(context, 'Ошибка при создании упражнения');
       }
     }
   }
 
-  void _showErrorSnackBar(String message) {
+  void _showErrorSnackBar(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -67,7 +58,9 @@ class _SelectExerciseScreenState extends State<SelectExerciseScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final exercisesAsync = ref.watch(exercisesStreamProvider);
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -77,27 +70,20 @@ class _SelectExerciseScreenState extends State<SelectExerciseScreen> {
         title: const Text('Выберите упражнение'),
         elevation: 0,
       ),
-      body: FutureBuilder<List<ExerciseData>>(
-        future: _exercisesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('Ошибка: ${snapshot.error}'),
-            );
-          }
-
-          final exercises = snapshot.data ?? [];
-
+      body: exercisesAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) => Center(
+          child: Text('Ошибка: $err'),
+        ),
+        data: (exercises) {
           return ListView(
             children: [
               // Кнопка добавления нового упражнения
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: _AddExerciseButton(onTap: _addNewExercise),
+                child: _AddExerciseButton(
+                  onTap: () => _addNewExercise(context, ref),
+                ),
               ),
               // Список упражнений
               ...List.generate(
@@ -179,10 +165,10 @@ class _AddExerciseButton extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
+                const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: const Color(0xFF94A3B8),
+                  color: Color(0xFF94A3B8),
                 ),
               ],
             ),
@@ -195,7 +181,7 @@ class _AddExerciseButton extends StatelessWidget {
 
 /// Элемент списка упражнения
 class _ExerciseListItem extends StatelessWidget {
-  final ExerciseData exercise;
+  final ExerciseModel exercise;
   final VoidCallback onTap;
 
   const _ExerciseListItem({
@@ -235,7 +221,7 @@ class _ExerciseListItem extends StatelessWidget {
                       color: AppColors.primaryIndigo.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.fitness_center,
                       color: AppColors.primaryIndigo,
                       size: 20,
@@ -267,10 +253,10 @@ class _ExerciseListItem extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(
+                  const Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
-                    color: const Color(0xFF94A3B8),
+                    color: Color(0xFF94A3B8),
                   ),
                 ],
               ),
@@ -281,3 +267,4 @@ class _ExerciseListItem extends StatelessWidget {
     );
   }
 }
+

@@ -27,3 +27,60 @@ TODO:
       1. возможность сменить тему; язык (пока что только русский); сбросить БД упражнений, удалив все свои упражнения; сбросить всё приложение, удалив все данные
   4. Общие изменения:
     1. При открытии приложения виден чёрный экран, вместо сплэш скрина стразу. В других приложения нет черного экрана, а сразу цветной.
+
+🎯 Фаза 1: Фундамент
+1.2 Структура проекта
+ Переместить экраны на feature-based архитектуру:
+ Обновить импорты во всех файлах
+1.3 Логирование и Мониторинг
+ Добавить пакет logger в pubspec.yaml
+ Создать lib/services/logger_service.dart:
+ Интегрировать логирование в все repositories и usecases
+🎯 Фаза 2: Обработка ошибок (неделя 2-3)
+2.1 Централизованный ErrorHandler
+ Создать lib/services/error_handler_service.dart:
+ Добавить в providers обработку всех ошибок с try-catch
+ Создать lib/widgets/error_snackbar.dart для отображения ошибок
+2.2 Обновить Exception класс
+ Добавить код ошибки в AppException:
+ Добавить errorCode в каждый тип исключения
+2.3 Retry логика
+ Создать lib/services/retry_service.dart:
+ Использовать в repositories для критичных операций
+🎯 Фаза 3: Оптимизация (неделя 3-4)
+3.1 Кэширование
+ Создать lib/services/cache_service.dart:
+ Добавить кэширование в repositories для read-only операций
+ Оптимизировать Drift запросы с .watch()
+3.2 Performance
+ Проверить использование Drift watchLazy() вместо watch() где возможно
+ Добавить lazy loading в lists
+ Создать lib/widgets/loading_skeleton.dart для лучшего UX
+ Профилировать приложение DevTools
+3.3 Добавить Dio для сетевых запросов (если будет API)
+ Создать lib/services/dio_service.dart с interceptors
+ Обработка 401, 403, 500 ошибок
+🎯 Фаза 4: Документация и Code Quality (неделя 4)
+4.1 Документация
+ Создать README.md с:
+ Описанием проекта
+ Архитектурой (диаграмма слоев)
+ Инструкцией по запуску
+ Структурой папок
+ Документировать все публичные методы в repositories, usecases
+4.2 Code Style
+ Запустить dart format . на всем проекте
+ Запустить dart analyze и исправить все предупреждения
+ Создать .gitignore с flutter правилами
+ Добавить pre-commit hooks для форматирования
+4.3 Утилиты для разработки
+ Создать lib/utils/extensions/build_context_extensions.dart:
+ Создать lib/utils/constants/durations.dart для анимаций
+🎯 Фаза 5: Тесты провайдеров (неделя 5)
+5.1 Widget тесты
+ Написать widget тесты для основных экранов:
+ test/features/home/screens/home_screen_test.dart
+ test/features/workout/screens/add_workout_screen_test.dart
+ Использовать ProviderContainer для тестирования Riverpod (если будет миграция с Provider)
+5.2 Integration тесты
+ Создать integration_test/app_test.dart для smoke тестов основного flow

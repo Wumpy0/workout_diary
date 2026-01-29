@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../database/app_database.dart';
+import '../models/database/exercise_model.dart';
 import '../theme/app_colors.dart';
 
 /// Диалог для добавления нового подхода
 class AddSetDialog extends StatefulWidget {
-  final ExerciseData exercise;
+  final ExerciseModel exercise;
 
   const AddSetDialog({
     super.key,
@@ -338,7 +338,7 @@ class _AddNewExerciseDialogState extends State<AddNewExerciseDialog> {
 
 /// Диалог для добавления упражнения в текущую тренировку
 class AddExerciseToWorkoutDialog extends StatefulWidget {
-  final ExerciseData exercise;
+  final ExerciseModel exercise;
 
   const AddExerciseToWorkoutDialog({
     super.key,
