@@ -25,9 +25,16 @@ final userIdFromWorkoutProvider = FutureProvider<int>((ref) async {
   return 1;
 });
 
-/// Текущий пользователь
-final currentUserProvider = FutureProvider<UserModel?>((ref) async {
-  // Для простоты используем ID 1, в продакшене это будет изAuth
+/// Текущий пользователь (Stream для реактивного обновления)
+final currentUserProvider = StreamProvider
+    .autoDispose
+    .family<UserModel?, int>((ref, userId) {
   final userRepo = ref.watch(userRepositoryProvider);
-  return userRepo.getUserById(1);
+  return userRepo.watchAllUsers().map((users) {
+    try {
+      return users.firstWhere((u) => u.userId == userId);
+    } catch (e) {
+      return null;
+    }
+  });
 });

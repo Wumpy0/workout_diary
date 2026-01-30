@@ -16,7 +16,9 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
-    final userAsync = ref.watch(currentUserProvider);
+    // Hardcoded user ID for now (can be extended with Firebase Auth)
+    const userId = 1;
+    final userAsync = ref.watch(currentUserProvider(userId));
 
     return userAsync.when(
       loading: () => const Scaffold(
@@ -159,7 +161,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       }
 
       await userRepo.updateUser(updatedUser);
-      ref.invalidate(currentUserProvider);
+      ref.invalidate(currentUserProvider(1));  // Invalidate with userId = 1
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

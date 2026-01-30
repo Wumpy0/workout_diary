@@ -193,14 +193,7 @@ class WorkoutRepository {
       // Load real exercise data from database
       final exerciseData = await _database.getExerciseById(we.exerciseId);
       final exercise = exerciseData != null
-          ? ExerciseModel(
-              exerciseId: exerciseData.exerciseId,
-              name: exerciseData.name,
-              muscleGroup: exerciseData.muscleGroup,
-              type: exerciseData.type,
-              description: exerciseData.description,
-              createdAt: exerciseData.createdAt,
-            )
+          ? _exerciseDataToModel(exerciseData)
           : ExerciseModel(
               exerciseId: we.exerciseId,
               name: 'Упражнение ${we.exerciseId}',
@@ -250,13 +243,7 @@ class WorkoutRepository {
 
       exercisesList.add(CompleteWorkoutExercise(
         workoutExerciseId: exerciseInfo['workout_exercise_id'] as int,
-        exercise: ExerciseModel(
-          exerciseId: (exerciseInfo['exercise'] as ExerciseData).exerciseId,
-          name: (exerciseInfo['exercise'] as ExerciseData).name,
-          muscleGroup: (exerciseInfo['exercise'] as ExerciseData).muscleGroup,
-          type: (exerciseInfo['exercise'] as ExerciseData).type,
-          createdAt: (exerciseInfo['exercise'] as ExerciseData).createdAt,
-        ),
+        exercise: _exerciseDataToModel(exerciseInfo['exercise'] as ExerciseData),
         volume: exerciseInfo['volume'] as double,
         intensityAvg: exerciseInfo['intensity_avg'] as double,
         fatigueAvg: exerciseInfo['fatigue_avg'] as double,
@@ -437,6 +424,15 @@ class WorkoutRepository {
     reps: data.reps,
     restTime: data.restTime,
     notes: data.notes,
+    createdAt: data.createdAt,
+  );
+
+  ExerciseModel _exerciseDataToModel(ExerciseData data) => ExerciseModel(
+    exerciseId: data.exerciseId,
+    name: data.name,
+    muscleGroup: data.muscleGroup,
+    type: data.type,
+    description: data.description,
     createdAt: data.createdAt,
   );
 
