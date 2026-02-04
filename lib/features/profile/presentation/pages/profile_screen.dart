@@ -5,6 +5,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../data/models/user_model.dart';
 import '../providers/profile_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../settings/presentation/pages/settings_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -38,15 +39,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
         return Scaffold(
           body: SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  _buildProfileHeader(context, user),
-                  Padding(
-                    padding: const EdgeInsets.all(AppConstants.paddingLarge),
-                    child: Column(
-                      children: [
-                        _ProfileField(
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildProfileHeader(context, user),
+                      Padding(
+                        padding: const EdgeInsets.all(AppConstants.paddingLarge),
+                        child: Column(
+                          children: [
+                            _ProfileField(
                           label: 'Имя',
                           value: user.name,
                           icon: Icons.person,
@@ -122,8 +125,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ],
                     ),
                   ),
-                ],
-              ),
+                    ],
+                  ),
+                ),
+                // ⚙️ Settings button in top-right corner
+                Positioned(
+                  top: AppConstants.paddingLarge,
+                  right: AppConstants.paddingLarge,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryIndigo,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryIndigo.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.settings_outlined,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => const Dialog(
+                            insetPadding: EdgeInsets.all(0),
+                            shape: RoundedRectangleBorder(),
+                            child: SettingsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );

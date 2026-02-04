@@ -29,6 +29,10 @@ class _BottomNavigationScreenState
     NavItem(icon: Icons.person, label: 'Profile'),
   ];
 
+  /// Кэшированные BottomNavigationBarItem чтобы избежать пересоздания при каждом ребилде
+  static late final List<BottomNavigationBarItem> _navBarItems;
+  static bool _navBarItemsInitialized = false;
+
   late final List<Widget> _screens;
 
   @override
@@ -40,6 +44,17 @@ class _BottomNavigationScreenState
       const AddWorkoutScreen(),
       const ProfileScreen(),
     ];
+    
+    // Инициализируем навбар айтемы один раз
+    if (!_navBarItemsInitialized) {
+      _navBarItems = _navItems
+          .map((item) => BottomNavigationBarItem(
+                icon: Icon(item.icon),
+                label: item.label,
+              ))
+          .toList();
+      _navBarItemsInitialized = true;
+    }
   }
 
   @override
@@ -55,12 +70,7 @@ class _BottomNavigationScreenState
         showSelectedLabels: false,
         showUnselectedLabels: false,
         iconSize: 32,
-        items: _navItems
-            .map((item) => BottomNavigationBarItem(
-                  icon: Icon(item.icon),
-                  label: item.label,
-                ))
-            .toList(),
+        items: _navBarItems,
         onTap: (int index) {
           setState(() {
             _selectedIndex = index;

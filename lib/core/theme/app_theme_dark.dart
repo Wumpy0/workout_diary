@@ -6,8 +6,14 @@ import 'app_colors.dart';
 /// Содержит все стили и цвета для тёмной темы.
 /// Использует цвета из [AppColors].
 class AppThemeDark {
+  // Кэшированная тема чтобы избежать пересоздания
+  static ThemeData? _cached;
+
   /// Построить ThemeData для тёмной темы
-  static ThemeData build() => ThemeData(
+  /// 
+  /// Результат кэшируется, поэтому возвращается одно и то же значение
+  /// при повторных вызовах.
+  static ThemeData build() => _cached ??= ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primaryIndigo,
