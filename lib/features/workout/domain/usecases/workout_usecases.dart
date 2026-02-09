@@ -22,7 +22,6 @@ class WorkoutUseCases {
 
       final workoutId = await _workoutRepository.createWorkout(
         userId: userId,
-        date: DateTime.now(),
         duration: 0,
       );
 
@@ -55,7 +54,6 @@ class WorkoutUseCases {
       final completedWorkout = WorkoutModel(
         workoutId: workout.workoutId,
         userId: workout.userId,
-        date: workout.date,
         duration: 0, // Триггер пересчитает это значение
         avgHeartRate: metrics.avgHeartRate,
         notes: workout.notes,
@@ -91,7 +89,7 @@ class WorkoutUseCases {
       }
 
       final workouts = await _workoutRepository.getWorkoutsByUserId(userId);
-      workouts.sort((a, b) => b.date.compareTo(a.date));
+      workouts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return workouts;
     } catch (e) {
       throw WorkoutException('Ошибка при загрузке тренировок: $e');
@@ -100,7 +98,7 @@ class WorkoutUseCases {
 
   Stream<List<WorkoutModel>> watchUserWorkouts(int userId) {
     return _workoutRepository.watchWorkoutsByUserId(userId).map((workouts) {
-      workouts.sort((a, b) => b.date.compareTo(a.date));
+      workouts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return workouts;
     });
   }
@@ -154,7 +152,6 @@ class WorkoutUseCases {
       final updatedWorkout = WorkoutModel(
         workoutId: workout.workoutId,
         userId: workout.userId,
-        date: workout.date,
         duration: workout.duration,
         avgHeartRate: workout.avgHeartRate,
         notes: note.trim(),
@@ -195,7 +192,7 @@ class WorkoutUseCases {
 
       final oneWeekAgo = DateTime.now().subtract(const Duration(days: 7));
       final thisWeekWorkouts = completedWorkouts
-          .where((w) => w.date.isAfter(oneWeekAgo))
+          .where((w) => w.createdAt.isAfter(oneWeekAgo))
           .length;
 
       return WorkoutStatistics(
@@ -204,7 +201,7 @@ class WorkoutUseCases {
         totalVolume: totalVolume,
         avgIntensity: avgIntensity,
         thisWeekWorkouts: thisWeekWorkouts,
-        lastWorkoutDate: completedWorkouts.first.date,
+        lastWorkoutDate: completedWorkouts.first.createdAt,
       );
     } catch (e) {
       throw WorkoutException('Ошибка при получении статистики: $e');

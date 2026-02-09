@@ -110,7 +110,6 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
         final userId = ref.read(userIdProvider);
         workoutId = await db.createWorkout(
           userId: userId,
-          date: DateTime.now(),
           duration: 0,
         );
         ref.invalidate(currentWorkoutProvider);

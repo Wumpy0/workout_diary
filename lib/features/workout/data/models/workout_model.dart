@@ -4,7 +4,6 @@
 class WorkoutModel {
   final int workoutId;
   final int userId;
-  final DateTime date;
   final int duration;
   final int? avgHeartRate;
   final String notes;
@@ -17,7 +16,6 @@ class WorkoutModel {
   const WorkoutModel({
     required this.workoutId,
     required this.userId,
-    required this.date,
     required this.duration,
     this.avgHeartRate,
     this.notes = '',
@@ -32,7 +30,6 @@ class WorkoutModel {
   Map<String, dynamic> toJson() => {
     'workout_id': workoutId,
     'user_id': userId,
-    'date': date.toIso8601String(),
     'duration': duration,
     'avg_heart_rate': avgHeartRate,
     'notes': notes,
@@ -47,7 +44,6 @@ class WorkoutModel {
   factory WorkoutModel.fromJson(Map<String, dynamic> json) => WorkoutModel(
     workoutId: json['workout_id'] as int,
     userId: json['user_id'] as int,
-    date: DateTime.parse(json['date'] as String),
     duration: json['duration'] as int,
     avgHeartRate: json['avg_heart_rate'] as int?,
     notes: json['notes'] as String? ?? '',
@@ -62,7 +58,6 @@ class WorkoutModel {
   WorkoutModel copyWith({
     int? workoutId,
     int? userId,
-    DateTime? date,
     int? duration,
     int? avgHeartRate,
     String? notes,
@@ -75,7 +70,6 @@ class WorkoutModel {
     WorkoutModel(
       workoutId: workoutId ?? this.workoutId,
       userId: userId ?? this.userId,
-      date: date ?? this.date,
       duration: duration ?? this.duration,
       avgHeartRate: avgHeartRate ?? this.avgHeartRate,
       notes: notes ?? this.notes,

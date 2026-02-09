@@ -57,10 +57,10 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_workouts_userId ON workouts(user_id)',
     );
     await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_workouts_date ON workouts(date)',
+      'CREATE INDEX IF NOT EXISTS idx_workouts_createdAt ON workouts(created_at)',
     );
     await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_workouts_userId_date ON workouts(user_id, date)',
+      'CREATE INDEX IF NOT EXISTS idx_workouts_userId_createdAt ON workouts(user_id, created_at)',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_we_workoutId ON workout_exercises(workout_id)',
@@ -281,7 +281,7 @@ class AppDatabase extends _$AppDatabase {
       (select(workouts)
             ..where((w) =>
                 w.userId.equals(userId) &
-                w.date.isBetweenValues(startDate, endDate)))
+                w.createdAt.isBetweenValues(startDate, endDate)))
           .get();
 
   /// Получить текущую (активную, незавершённую) тренировку для пользователя
@@ -313,7 +313,6 @@ class AppDatabase extends _$AppDatabase {
   /// volume будет автоматически рассчитана триггерами на основе добавленных подходов
   Future<int> createWorkout({
     required int userId,
-    required DateTime date,
     required int duration,
     int? avgHeartRate,
     String? notes,
@@ -323,7 +322,6 @@ class AppDatabase extends _$AppDatabase {
       into(workouts).insert(
         WorkoutsCompanion(
           userId: Value(userId),
-          date: Value(date),
           duration: Value(duration),
           avgHeartRate: Value(avgHeartRate),
           notes: Value(notes ?? ''),
@@ -492,7 +490,7 @@ class AppDatabase extends _$AppDatabase {
   }) =>
       (select(workouts)
             ..where((w) => w.userId.equals(userId))
-            ..orderBy([(t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc)])
+            ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
             ..limit(limit, offset: offset))
           .get();
 
@@ -504,7 +502,7 @@ class AppDatabase extends _$AppDatabase {
   }) =>
       (select(workouts)
             ..where((w) => w.userId.equals(userId))
-            ..orderBy([(t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc)])
+            ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
             ..limit(limit, offset: offset))
           .watch();
 
@@ -547,7 +545,6 @@ class AppDatabase extends _$AppDatabase {
   /// Если произойдет ошибка на любом этапе, все изменения откатятся
   /// Параметры:
   /// - [userId]: ID пользователя
-  /// - [date]: дата тренировки
   /// - [duration]: длительность в минутах
   /// - [exercises]: список упражнений с подходами
   ///   Формат: [{'exerciseId': int, 'sets': [{'weight': double, 'reps': int}]}]
@@ -555,7 +552,6 @@ class AppDatabase extends _$AppDatabase {
   /// Возвращает: ID созданной тренировки
   Future<int> createWorkoutWithExercisesTransaction({
     required int userId,
-    required DateTime date,
     required int duration,
     required List<Map<String, dynamic>> exercises,
     String? notes,
@@ -566,7 +562,6 @@ class AppDatabase extends _$AppDatabase {
       // Шаг 1: Создаём тренировку (volume будет рассчитана триггерами)
       final workoutId = await createWorkout(
         userId: userId,
-        date: date,
         duration: duration,
         notes: notes,
         intensityAvg: intensityAvg,

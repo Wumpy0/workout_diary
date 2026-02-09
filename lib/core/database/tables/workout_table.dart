@@ -12,9 +12,6 @@ class Workouts extends Table {
   /// ID пользователя (внешний ключ)
   IntColumn get userId => integer().references(Users, #userId)();
 
-  /// Дата и время тренировки
-  DateTimeColumn get date => dateTime()();
-
   /// Длительность в минутах
   IntColumn get duration => integer()();
 

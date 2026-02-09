@@ -41,7 +41,7 @@ final workoutsByMonthProvider = FutureProvider<Map<DateTime, List<WorkoutModel>>
   final Map<DateTime, List<WorkoutModel>> grouped = {};
   
   for (final workout in workouts) {
-    final dateKey = DateTime(workout.date.year, workout.date.month, workout.date.day);
+    final dateKey = DateTime(workout.createdAt.year, workout.createdAt.month, workout.createdAt.day);
     if (grouped[dateKey] == null) {
       grouped[dateKey] = [];
     }

@@ -94,7 +94,6 @@ class WorkoutRepository {
 
   Future<int> createWorkout({
     required int userId,
-    required DateTime date,
     required int duration,
     int? avgHeartRate,
     String? notes,
@@ -103,7 +102,6 @@ class WorkoutRepository {
   }) =>
     _database.createWorkout(
       userId: userId,
-      date: date,
       duration: duration,
       avgHeartRate: avgHeartRate,
       notes: notes,
@@ -271,7 +269,6 @@ class WorkoutRepository {
 
   Future<int> createWorkoutWithExercises({
     required int userId,
-    required DateTime date,
     required int duration,
     required List<Map<String, dynamic>> exercises,
     String? notes,
@@ -280,7 +277,6 @@ class WorkoutRepository {
   }) =>
     _database.createWorkoutWithExercisesTransaction(
       userId: userId,
-      date: date,
       duration: duration,
       exercises: exercises,
       notes: notes,
@@ -374,7 +370,6 @@ class WorkoutRepository {
   WorkoutModel _workoutDataToModel(WorkoutData data) => WorkoutModel(
     workoutId: data.workoutId,
     userId: data.userId,
-    date: data.date,
     duration: data.duration,
     avgHeartRate: data.avgHeartRate,
     notes: data.notes,
@@ -388,7 +383,6 @@ class WorkoutRepository {
   WorkoutData _modelToWorkoutData(WorkoutModel model) => WorkoutData(
     workoutId: model.workoutId,
     userId: model.userId,
-    date: model.date,
     duration: model.duration,
     avgHeartRate: model.avgHeartRate,
     notes: model.notes,

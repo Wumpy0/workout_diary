@@ -2,7 +2,6 @@
 class WorkoutEntity {
   final int workoutId;
   final int userId;
-  final DateTime date;
   final int duration;
   final int? avgHeartRate;
   final String notes;
@@ -15,7 +14,6 @@ class WorkoutEntity {
   const WorkoutEntity({
     required this.workoutId,
     required this.userId,
-    required this.date,
     required this.duration,
     this.avgHeartRate,
     this.notes = '',
