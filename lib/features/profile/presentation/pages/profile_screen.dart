@@ -255,10 +255,104 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 32),
+            ElevatedButton.icon(
+              onPressed: () => _showCreateProfileDialog(context, ref),
+              icon: const Icon(Icons.person_add),
+              label: const Text('Создать профиль'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryIndigo,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 16,
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  void _showCreateProfileDialog(BuildContext context, WidgetRef ref) {
+    final nameController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Создать профиль'),
+        content: TextField(
+          controller: nameController,
+          decoration: const InputDecoration(
+            labelText: 'Имя',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () => _createUserProfile(
+              context,
+              ref,
+              nameController.text,
+            ),
+            child: const Text('Создать'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _createUserProfile(
+    BuildContext context,
+    WidgetRef ref,
+    String name,
+  ) async {
+    if (name.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Введите имя'),
+            backgroundColor: AppColors.dangerRed,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      final userUseCases = ref.read(userUseCasesProvider);
+      // Генерируем уникальный email с временной меткой, чтобы избежать ошибок валидации
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      await userUseCases.createUserProfile(
+        name: name,
+        email: 'user_$timestamp@app.local',
+      );
+
+      if (mounted) {
+        Navigator.pop(context);
+        ref.invalidate(currentUserProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Профиль создан успешно'),
+            backgroundColor: AppColors.successGreen,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка: $e'),
+            backgroundColor: AppColors.dangerRed,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildProfileHeader(BuildContext context, UserModel user) {

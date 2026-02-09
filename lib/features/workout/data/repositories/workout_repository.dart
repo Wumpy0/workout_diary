@@ -98,7 +98,6 @@ class WorkoutRepository {
     required int duration,
     int? avgHeartRate,
     String? notes,
-    double? volume,
     double? intensityAvg,
     double? fatigueAvg,
   }) =>
@@ -108,7 +107,6 @@ class WorkoutRepository {
       duration: duration,
       avgHeartRate: avgHeartRate,
       notes: notes,
-      volume: volume,
       intensityAvg: intensityAvg,
       fatigueAvg: fatigueAvg,
     );
@@ -132,7 +130,6 @@ class WorkoutRepository {
   Future<int> addExerciseToWorkout({
     required int workoutId,
     required int exerciseId,
-    double? volume,
     double? intensityAvg,
     double? fatigueAvg,
     String? notes,
@@ -140,7 +137,6 @@ class WorkoutRepository {
     _database.addExerciseToWorkout(
       workoutId: workoutId,
       exerciseId: exerciseId,
-      volume: volume,
       intensityAvg: intensityAvg,
       fatigueAvg: fatigueAvg,
       notes: notes,
@@ -228,7 +224,7 @@ class WorkoutRepository {
       }
     }
 
-    final result = await _database.getCompleteWorkoutOptimized(workoutId);
+    final result = await _database.getCompleteWorkout(workoutId);
     if (result.isEmpty) return null;
 
     final workout = _workoutDataToModel(result['workout'] as WorkoutData);
@@ -279,7 +275,6 @@ class WorkoutRepository {
     required int duration,
     required List<Map<String, dynamic>> exercises,
     String? notes,
-    double? volume,
     double? intensityAvg,
     double? fatigueAvg,
   }) =>
@@ -289,7 +284,6 @@ class WorkoutRepository {
       duration: duration,
       exercises: exercises,
       notes: notes,
-      volume: volume,
       intensityAvg: intensityAvg,
       fatigueAvg: fatigueAvg,
     );

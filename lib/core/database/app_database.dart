@@ -27,43 +27,147 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
       await m.createAll();
+      await _createTriggers();
+      await _seedExercises();
     },
-    onUpgrade: (Migrator m, int from, int to) async {
-      if (from < 2) {
-        // Миграция с версии 1 на 2: добавляем индексы
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_workouts_userId ON Workouts(user_id)',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_workouts_date ON Workouts(date)',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_workouts_userId_date ON Workouts(user_id, date)',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_we_workoutId ON WorkoutExercises(workout_id)',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_we_exerciseId ON WorkoutExercises(exercise_id)',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_sets_workoutExerciseId ON Sets(workout_exercise_id)',
-        );
-      }
-      if (from < 3) {
-        // Миграция с версии 2 на 3: добавляем поле completedAt в таблицу Workouts
-        await customStatement(
-          'ALTER TABLE Workouts ADD COLUMN completed_at DATETIME',
-        );
-      }
+    onUpgrade: (m, from, to) async {
+      // При обновлении версии схемы пересоздаём все таблицы
+      // Это необходимо, когда версия БД на диске не совпадает с текущей версией
+      await m.deleteTable('sets');
+      await m.deleteTable('workout_exercises');
+      await m.deleteTable('workouts');
+      await m.deleteTable('exercises');
+      await m.deleteTable('users');
+      await m.createAll();
+      await _createTriggers();
+      await _seedExercises();
     },
   );
+
+  /// Создаёт триггеры и индексы для автоматического расчёта объёма упражнений и тренировок
+  Future<void> _createTriggers() async {
+    // Создаём индексы для оптимизации запросов
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_workouts_userId ON workouts(user_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_workouts_date ON workouts(date)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_workouts_userId_date ON workouts(user_id, date)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_we_workoutId ON workout_exercises(workout_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_we_exerciseId ON workout_exercises(exercise_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_sets_workoutExerciseId ON sets(workout_exercise_id)',
+    );
+
+    // Триггер 1: При вставке нового подхода обновляем volume в workout_exercises
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_exercise_volume_on_set_insert
+      AFTER INSERT ON sets
+      FOR EACH ROW
+      BEGIN
+        UPDATE workout_exercises
+        SET volume = (
+          SELECT COALESCE(SUM(weight * reps), 0)
+          FROM sets
+          WHERE workout_exercise_id = NEW.workout_exercise_id
+        )
+        WHERE workout_exercise_id = NEW.workout_exercise_id;
+      END
+    ''');
+
+    // Триггер 2: При обновлении подхода обновляем volume в workout_exercises
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_exercise_volume_on_set_update
+      AFTER UPDATE ON sets
+      FOR EACH ROW
+      BEGIN
+        UPDATE workout_exercises
+        SET volume = (
+          SELECT COALESCE(SUM(weight * reps), 0)
+          FROM sets
+          WHERE workout_exercise_id = NEW.workout_exercise_id
+        )
+        WHERE workout_exercise_id = NEW.workout_exercise_id;
+      END
+    ''');
+
+    // Триггер 3: При удалении подхода обновляем volume в workout_exercises
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_exercise_volume_on_set_delete
+      AFTER DELETE ON sets
+      FOR EACH ROW
+      BEGIN
+        UPDATE workout_exercises
+        SET volume = (
+          SELECT COALESCE(SUM(weight * reps), 0)
+          FROM sets
+          WHERE workout_exercise_id = OLD.workout_exercise_id
+        )
+        WHERE workout_exercise_id = OLD.workout_exercise_id;
+      END
+    ''');
+
+    // Триггер 4: При обновлении volume в workout_exercises обновляем volume в workouts
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_volume_update
+      AFTER UPDATE OF volume ON workout_exercises
+      FOR EACH ROW
+      BEGIN
+        UPDATE workouts
+        SET volume = (
+          SELECT COALESCE(SUM(volume), 0)
+          FROM workout_exercises
+          WHERE workout_id = NEW.workout_id
+        )
+        WHERE workout_id = NEW.workout_id;
+      END
+    ''');
+
+    // Триггер 5: При вставке нового упражнения обновляем volume в workouts
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_insert
+      AFTER INSERT ON workout_exercises
+      FOR EACH ROW
+      BEGIN
+        UPDATE workouts
+        SET volume = (
+          SELECT COALESCE(SUM(volume), 0)
+          FROM workout_exercises
+          WHERE workout_id = NEW.workout_id
+        )
+        WHERE workout_id = NEW.workout_id;
+      END
+    ''');
+
+    // Триггер 6: При удалении упражнения обновляем volume в workouts
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_delete
+      AFTER DELETE ON workout_exercises
+      FOR EACH ROW
+      BEGIN
+        UPDATE workouts
+        SET volume = (
+          SELECT COALESCE(SUM(volume), 0)
+          FROM workout_exercises
+          WHERE workout_id = OLD.workout_id
+        )
+        WHERE workout_id = OLD.workout_id;
+      END
+    ''');
+  }
 
   // ──────────────────────────────────────────────────────────────────
   // USER QUERIES
@@ -206,13 +310,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Создать новую тренировку
+  /// volume будет автоматически рассчитана триггерами на основе добавленных подходов
   Future<int> createWorkout({
     required int userId,
     required DateTime date,
     required int duration,
     int? avgHeartRate,
     String? notes,
-    double? volume,
     double? intensityAvg,
     double? fatigueAvg,
   }) =>
@@ -223,7 +327,7 @@ class AppDatabase extends _$AppDatabase {
           duration: Value(duration),
           avgHeartRate: Value(avgHeartRate),
           notes: Value(notes ?? ''),
-          volume: Value(volume ?? 0),
+          volume: Value(0),
           intensityAvg: Value(intensityAvg ?? 0),
           fatigueAvg: Value(fatigueAvg ?? 0),
         ),
@@ -255,10 +359,10 @@ class AppDatabase extends _$AppDatabase {
           .watch();
 
   /// Создать связь упражнения с тренировкой
+  /// volume будет автоматически рассчитана триггерами на основе добавленных подходов
   Future<int> addExerciseToWorkout({
     required int workoutId,
     required int exerciseId,
-    double? volume,
     double? intensityAvg,
     double? fatigueAvg,
     String? notes,
@@ -267,7 +371,7 @@ class AppDatabase extends _$AppDatabase {
         WorkoutExercisesCompanion(
           workoutId: Value(workoutId),
           exerciseId: Value(exerciseId),
-          volume: Value(volume ?? 0),
+          volume: Value(0),
           intensityAvg: Value(intensityAvg ?? 0),
           fatigueAvg: Value(fatigueAvg ?? 0),
           notes: Value(notes ?? ''),
@@ -324,38 +428,9 @@ class AppDatabase extends _$AppDatabase {
   // COMPLEX QUERIES (JOIN'ы и аналитика)
   // ──────────────────────────────────────────────────────────────────
 
-  /// Получить полную информацию о тренировке с упражнениями и подходами
-  /// Это сложный запрос, но очень полезный
+  /// Получить полную информацию о тренировке одним JOIN запросом
+  /// Значительно быстрее, чем множественные отдельные запросы
   Future<Map<String, dynamic>> getCompleteWorkout(int workoutId) async {
-    final workout = await getWorkoutById(workoutId);
-    if (workout == null) return {};
-
-    final exercisesList = <Map<String, dynamic>>[];
-    final workoutExercisesList = await getExercisesInWorkout(workoutId);
-
-    for (final we in workoutExercisesList) {
-      final exercise = await getExerciseById(we.exerciseId);
-      final setsList = await getSetsForExercise(we.workoutExerciseId);
-
-      exercisesList.add({
-        'workout_exercise_id': we.workoutExerciseId,
-        'exercise': exercise,
-        'volume': we.volume,
-        'intensity_avg': we.intensityAvg,
-        'fatigue_avg': we.fatigueAvg,
-        'sets': setsList,
-      });
-    }
-
-    return {
-      'workout': workout,
-      'exercises': exercisesList,
-    };
-  }
-
-  /// ОПТИМИЗИРОВАННЫЙ: Получить полную информацию о тренировке одним JOIN запросом
-  /// Это заменит медленный getCompleteWorkout() и будет значительно быстрее (в 4-5 раз)
-  Future<Map<String, dynamic>> getCompleteWorkoutOptimized(int workoutId) async {
     final query = select(workouts).join([
       leftOuterJoin(
         workoutExercises,
@@ -484,18 +559,16 @@ class AppDatabase extends _$AppDatabase {
     required int duration,
     required List<Map<String, dynamic>> exercises,
     String? notes,
-    double? volume,
     double? intensityAvg,
     double? fatigueAvg,
   }) async {
     return transaction(() async {
-      // Шаг 1: Создаём тренировку
+      // Шаг 1: Создаём тренировку (volume будет рассчитана триггерами)
       final workoutId = await createWorkout(
         userId: userId,
         date: date,
         duration: duration,
         notes: notes,
-        volume: volume,
         intensityAvg: intensityAvg,
         fatigueAvg: fatigueAvg,
       );
@@ -505,11 +578,10 @@ class AppDatabase extends _$AppDatabase {
         final exerciseId = exercise['exerciseId'] as int;
         final sets = exercise['sets'] as List<Map<String, dynamic>>?;
 
-        // Добавляем упражнение к тренировке
+        // Добавляем упражнение к тренировке (volume будет рассчитана триггерами)
         final weId = await addExerciseToWorkout(
           workoutId: workoutId,
           exerciseId: exerciseId,
-          volume: exercise['volume'] as double?,
           intensityAvg: exercise['intensityAvg'] as double?,
           fatigueAvg: exercise['fatigueAvg'] as double?,
           notes: exercise['notes'] as String?,
@@ -577,6 +649,62 @@ class AppDatabase extends _$AppDatabase {
       // Удаляем саму тренировку
       await deleteWorkout(workoutId);
     });
+  }
+
+  /// Предзаполняет БД готовыми упражнениями
+  Future<void> _seedExercises() async {
+    final exercises = [
+      // Грудь
+      (name: 'Жим лёжа', muscleGroup: 'Грудь', type: 'Compound', description: 'Базовое упражнение для развития мышц груди с использованием штанги'),
+      (name: 'Разводка гантелей', muscleGroup: 'Грудь', type: 'Isolation', description: 'Изолирующее упражнение для растяжки мышц груди'),
+      (name: 'Отжимания', muscleGroup: 'Грудь', type: 'Compound', description: 'Функциональное упражнение без оборудования'),
+      
+      // Спина
+      (name: 'Тяга штанги в наклоне', muscleGroup: 'Спина', type: 'Compound', description: 'Базовое упражнение для мышц спины и широчайших'),
+      (name: 'Подтягивания', muscleGroup: 'Спина', type: 'Compound', description: 'Классическое упражнение для развития спины и бицепсов'),
+      (name: 'Тяга верхнего блока', muscleGroup: 'Спина', type: 'Isolation', description: 'Имитация подтягиваний на блоке'),
+      
+      // Ноги
+      (name: 'Приседания со штангой', muscleGroup: 'Ноги', type: 'Compound', description: 'Основное упражнение для развития мышц ног'),
+      (name: 'Становая тяга', muscleGroup: 'Ноги', type: 'Compound', description: 'Базовое упражнение для мышц спины и ног'),
+      (name: 'Жим ногами', muscleGroup: 'Ноги', type: 'Compound', description: 'Упражнение на тренажёре для мышц ног'),
+      (name: 'Разгибание ног', muscleGroup: 'Ноги', type: 'Isolation', description: 'Изолирующее упражнение для квадрицепсов'),
+      
+      // Плечи
+      (name: 'Жим штанги стоя', muscleGroup: 'Плечи', type: 'Compound', description: 'Базовое упражнение для развития дельтовидных мышц'),
+      (name: 'Разводка гантелей в стороны', muscleGroup: 'Плечи', type: 'Isolation', description: 'Изолирующее упражнение для боковых дельтоидов'),
+      (name: 'Шраги с гантелями', muscleGroup: 'Плечи', type: 'Isolation', description: 'Упражнение для трапеций'),
+      
+      // Бицепсы
+      (name: 'Сгибания рук со штангой', muscleGroup: 'Бицепсы', type: 'Isolation', description: 'Классическое упражнение для развития бицепсов'),
+      (name: 'Сгибания рук с гантелями', muscleGroup: 'Бицепсы', type: 'Isolation', description: 'Вариант сгибаний с гантелями'),
+      (name: 'Молоток', muscleGroup: 'Бицепсы', type: 'Isolation', description: 'Упражнение нейтральным хватом для бицепсов и плечелучевой'),
+      
+      // Трицепсы
+      (name: 'Отжимания на брусьях', muscleGroup: 'Трицепсы', type: 'Compound', description: 'Базовое упражнение для развития трицепсов'),
+      (name: 'Жим вниз на блоке', muscleGroup: 'Трицепсы', type: 'Isolation', description: 'Изолирующее упражнение на блоке для трицепсов'),
+      (name: 'Французский жим', muscleGroup: 'Трицепсы', type: 'Isolation', description: 'Упражнение со штангой для трицепсов'),
+      (name: 'Планка', muscleGroup: 'Кор', type: 'Isometric', description: 'Упражнение для развития мышц кора'),
+      (name: 'Скручивания', muscleGroup: 'Кор', type: 'Isolation', description: 'Упражнение для абдоминальных мышц'),
+    ];
+
+    for (var exercise in exercises) {
+      try {
+        await into(this.exercises).insert(
+          ExercisesCompanion(
+            name: Value(exercise.name),
+            muscleGroup: Value(exercise.muscleGroup),
+            type: Value(exercise.type),
+            description: Value(exercise.description),
+          ),
+        );
+      } catch (e) {
+        // Пропускаем дубликаты (если упражнение уже существует)
+        if (!e.toString().contains('UNIQUE')) {
+          rethrow;
+        }
+      }
+    }
   }
 }
 

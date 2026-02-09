@@ -50,11 +50,13 @@ class WorkoutUseCases {
 
       final metrics = await _calculateWorkoutMetrics(workoutId);
 
+      // Завершаем тренировку, устанавливая completedAt
+      // duration будет автоматически высчитан триггером!
       final completedWorkout = WorkoutModel(
         workoutId: workout.workoutId,
         userId: workout.userId,
         date: workout.date,
-        duration: metrics.duration,
+        duration: 0, // Триггер пересчитает это значение
         avgHeartRate: metrics.avgHeartRate,
         notes: workout.notes,
         volume: metrics.totalVolume,
