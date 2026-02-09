@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../constants/app_constants.dart';
 import '../models/nav_models.dart';
 import '../../../features/home/presentation/pages/home_screen.dart';
 import '../../../features/profile/presentation/pages/profile_screen.dart';
@@ -69,7 +70,7 @@ class _BottomNavigationScreenState
         type: BottomNavigationBarType.fixed,
         showSelectedLabels: false,
         showUnselectedLabels: false,
-        iconSize: 32,
+        iconSize: AppConstants.iconSizeLarge,
         items: _navBarItems,
         onTap: (int index) {
           setState(() {

@@ -133,8 +133,8 @@ class SplashScreen extends ConsumerWidget {
     return const Text(
       'Ваш спортивный дневник',
       style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
+        fontSize: AppConstants.fontSizeBase,
+        fontWeight: AppConstants.fontWeightNormal,
         color: Colors.white70,
         letterSpacing: 0.5,
       ),

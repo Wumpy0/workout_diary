@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../data/models/workout_model.dart';
 import '../../data/models/workout_exercise_model.dart';
 import '../../data/models/set_model.dart';
 import '../../../exercises/data/models/exercise_model.dart';
 import '../providers/workout_providers.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/providers/database_providers.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/expandable_exercise_widget.dart';
@@ -233,7 +233,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppConstants.paddingXLarge),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -259,7 +259,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
             Text(
               'Нажмите "Добавить упражнение" внизу,\nчтобы начать',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: const Color(0xFF94A3B8),
+                    color: AppColors.tertiaryText,
                   ),
               textAlign: TextAlign.center,
             ),
@@ -294,14 +294,10 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     return Container(
       padding: const EdgeInsets.all(AppConstants.paddingLarge),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1E293B)
-            : Colors.white,
+        color: context.themeColors.surfaceColor,
         border: Border(
           top: BorderSide(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF334155)
-                : const Color(0xFFE2E8F0),
+            color: context.themeColors.borderColor,
           ),
         ),
       ),
@@ -332,19 +328,19 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryIndigo,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: AppConstants.padding10),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                 ),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.add, color: Colors.white),
-                  SizedBox(width: 8),
+                  SizedBox(width: AppConstants.paddingSmall),
                   Text(
                     'Добавить упражнение',
-                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    style: TextStyle(color: Colors.white, fontSize: AppConstants.fontSizeMedium),
                   ),
                 ],
               ),

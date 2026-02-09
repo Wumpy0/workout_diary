@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// Кнопка быстрого действия
@@ -32,15 +33,15 @@ class QuickActionButton extends StatelessWidget {
     
     return InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingXLarge, horizontal: AppConstants.paddingMedium),
         decoration: BoxDecoration(
-          color: bgColor.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
+          color: bgColor.withOpacity(AppConstants.opacityLight),
+          borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge),
           border: Border.all(
-            color: bgColor.withOpacity(0.3),
-            width: 1,
+            color: bgColor.withOpacity(AppConstants.opacityMediumHigh),
+            width: AppConstants.borderWidth,
           ),
         ),
         child: Column(
@@ -48,15 +49,15 @@ class QuickActionButton extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 32,
+              size: AppConstants.iconSizeLarge,
               color: bgColor,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppConstants.paddingSmall),
             Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: bgColor,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppConstants.fontWeightSemiBold,
               ),
               textAlign: TextAlign.center,
             ),

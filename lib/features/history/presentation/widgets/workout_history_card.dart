@@ -24,19 +24,13 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
   @override
   Widget build(BuildContext context) {
     final workout = widget.workout as WorkoutModel;
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final textColor =
-        isDarkMode ? const Color(0xFFF1F5F9) : const Color(0xFF1E293B);
+    final colors = context.themeColors;
 
     return Container(
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: colors.contrastBackgroundColor,
         borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: colors.contrastBorderColor),
       ),
       child: Column(
         children: [
@@ -52,16 +46,16 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                 children: [
                   // Icon
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(0.15),
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
                       borderRadius:
                           BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: const Icon(
                       Icons.fitness_center,
                       color: AppColors.primaryIndigo,
-                      size: 20,
+                      size: AppConstants.iconSize20,
                     ),
                   ),
                   const SizedBox(width: AppConstants.paddingMedium),
@@ -73,17 +67,17 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                         Text(
                           workout.notes.isNotEmpty ? workout.notes : 'Тренировка',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: textColor,
+                            fontWeight: AppConstants.fontWeightSemiBold,
+                            color: colors.textPrimaryColor,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppConstants.padding6),
                         Row(
                           children: [
                             _buildWorkoutVolume(workout),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: AppConstants.padding10),
                             _buildIntensityBadge(workout.intensityAvg),
                           ],
                         ),
@@ -106,8 +100,8 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
             Column(
               children: [
                 Container(
-                  height: 1,
-                  color: borderColor,
+                  height: AppConstants.dividerHeight,
+                  color: colors.contrastBorderColor,
                 ),
                 Padding(
                   padding: const EdgeInsets.all(AppConstants.paddingMedium),
@@ -126,7 +120,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
       '${workout.volume.toStringAsFixed(0)} кг',
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
         color: Colors.grey[600],
-        fontWeight: FontWeight.w600,
+        fontWeight: AppConstants.fontWeightSemiBold,
       ),
     );
   }
@@ -138,17 +132,17 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppConstants.paddingSmall,
-        vertical: 2,
+        vertical: AppConstants.padding2,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(4),
+        color: color.withOpacity(AppConstants.opacitySmall),
+        borderRadius: BorderRadius.circular(AppConstants.borderRadius4),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontSize: AppConstants.fontSize11,
+          fontWeight: AppConstants.fontWeightSemiBold,
         ).copyWith(
           color: color,
         ),
@@ -204,8 +198,8 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
               child: Container(
                 decoration: BoxDecoration(
                   color: isDarkMode
-                      ? const Color(0xFF0F172A).withOpacity(0.8)
-                      : const Color(0xFF1E293B).withOpacity(0.8),
+                      ? AppColors.veryDark.withOpacity(0.8)
+                      : AppColors.darkContrastBackground.withOpacity(0.8),
                   borderRadius:
                       BorderRadius.circular(AppConstants.borderRadiusMedium),
                 ),
@@ -271,7 +265,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
         Text(
           label,
           style: const TextStyle(
-            color: Color(0xFF94A3B8),
+            color: AppColors.tertiaryText,
             fontSize: 11,
             fontWeight: FontWeight.w500,
           ),

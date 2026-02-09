@@ -77,10 +77,10 @@ class ThemeToggleCard extends StatelessWidget {
         Text(
           SettingsConstants.themeLabel,
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: AppConstants.fontWeightSemiBold,
               ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppConstants.padding6),
         Text(
           _themeDescription,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(

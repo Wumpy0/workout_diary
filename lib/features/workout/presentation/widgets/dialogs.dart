@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../exercises/data/models/exercise_model.dart';
 
@@ -42,10 +43,10 @@ class _AddSetDialogState extends State<AddSetDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge)),
       child: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppConstants.paddingXLarge),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,17 +55,17 @@ class _AddSetDialogState extends State<AddSetDialog> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: const Icon(
                       Icons.add_circle,
                       color: AppColors.primaryIndigo,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppConstants.paddingMedium),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,21 +75,21 @@ class _AddSetDialogState extends State<AddSetDialog> {
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                              ?.copyWith(fontWeight: AppConstants.fontWeightSemiBold),
                         ),
                         Text(
                           widget.exercise.name,
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: const Color(0xFF94A3B8)),
+                              ?.copyWith(color: AppColors.tertiaryText),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppConstants.paddingXLarge),
               // Form fields
               _TextField(
                 label: 'Вес (кг)',
@@ -96,28 +97,28 @@ class _AddSetDialogState extends State<AddSetDialog> {
                 keyboardType: TextInputType.number,
                 hint: '0.0',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppConstants.paddingLarge),
               _TextField(
                 label: 'Повторения',
                 controller: _repsController,
                 keyboardType: TextInputType.number,
                 hint: '10',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppConstants.paddingLarge),
               _TextField(
                 label: 'Время отдыха (сек)',
                 controller: _restTimeController,
                 keyboardType: TextInputType.number,
                 hint: '60',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppConstants.paddingLarge),
               _TextField(
                 label: 'Заметки (опционально)',
                 controller: _notesController,
                 maxLines: 2,
                 hint: 'RIR, самочувствие и т.д.',
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppConstants.paddingXLarge),
               // Buttons
               Row(
                 children: [
@@ -125,23 +126,23 @@ class _AddSetDialogState extends State<AddSetDialog> {
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                         ),
                       ),
                       child: const Text('Отмена'),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppConstants.paddingMedium),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: _submitSet,
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
                         backgroundColor: AppColors.primaryIndigo,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                         ),
                       ),
                       child: const Text('Добавить',
@@ -417,7 +418,7 @@ class _AddExerciseToWorkoutDialogState
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: const Color(0xFF94A3B8)),
+                              ?.copyWith(color: AppColors.tertiaryText),
                         ),
                       ],
                     ),
@@ -428,7 +429,7 @@ class _AddExerciseToWorkoutDialogState
               Text(
                 '${widget.exercise.muscleGroup} • ${widget.exercise.type}',
                 style: const TextStyle(
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.tertiaryText,
                   fontSize: 13,
                 ),
               ),
@@ -546,9 +547,7 @@ class _TextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final colors = context.themeColors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -566,11 +565,11 @@ class _TextField extends StatelessWidget {
             hintText: hint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: borderColor),
+              borderSide: BorderSide(color: colors.contrastBorderColor),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: borderColor),
+              borderSide: BorderSide(color: colors.contrastBorderColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),

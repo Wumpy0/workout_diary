@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../data/models/exercise_model.dart';
 import '../providers/exercise_providers.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -76,7 +77,7 @@ class SelectExerciseScreen extends ConsumerWidget {
           return ListView(
             children: [
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppConstants.paddingLarge),
                 child: _AddExerciseButton(
                   onTap: () => _addNewExercise(context, ref),
                 ),
@@ -88,7 +89,7 @@ class SelectExerciseScreen extends ConsumerWidget {
                   onTap: () => Navigator.pop(context, exercises[index]),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppConstants.paddingLarge),
             ],
           );
         },
@@ -104,17 +105,13 @@ class _AddExerciseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final colors = context.themeColors;
 
     return Container(
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: colors.contrastBackgroundColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor, width: 2),
+        border: Border.all(color: colors.contrastBorderColor, width: 2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -153,7 +150,7 @@ class _AddExerciseButton extends StatelessWidget {
                       Text(
                         'Создайте новое упражнение для своей библиотеки',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF94A3B8),
+                              color: AppColors.tertiaryText,
                             ),
                       ),
                     ],
@@ -162,7 +159,7 @@ class _AddExerciseButton extends StatelessWidget {
                 const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.tertiaryText,
                 ),
               ],
             ),
@@ -184,19 +181,15 @@ class _ExerciseListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final colors = context.themeColors;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Container(
         decoration: BoxDecoration(
-          color: backgroundColor,
+          color: colors.contrastBackgroundColor,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor),
+          border: Border.all(color: colors.contrastBorderColor),
         ),
         child: Material(
           color: Colors.transparent,
@@ -238,7 +231,7 @@ class _ExerciseListItem extends StatelessWidget {
                               .textTheme
                               .bodySmall
                               ?.copyWith(
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.tertiaryText,
                               ),
                         ),
                       ],
@@ -247,7 +240,7 @@ class _ExerciseListItem extends StatelessWidget {
                   const Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
-                    color: Color(0xFF94A3B8),
+                    color: AppColors.tertiaryText,
                   ),
                 ],
               ),

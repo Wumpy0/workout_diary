@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../data/models/user_model.dart';
 import '../providers/profile_providers.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../settings/presentation/pages/settings_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -31,20 +31,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
       ),
       data: (user) {
-        if (user == null) {
-          return Scaffold(
-            body: _buildCreateUserScreen(context, ref),
-          );
-        }
-
         return Scaffold(
           body: SafeArea(
             child: Stack(
               children: [
                 SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      _buildProfileHeader(context, user),
+                  child: user == null
+                      ? _buildCreateUserScreen(context, ref)
+                      : Column(
+                          children: [
+                            _buildProfileHeader(context, user),
                       Padding(
                         padding: const EdgeInsets.all(AppConstants.paddingLarge),
                         child: Column(
@@ -138,9 +134,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primaryIndigo.withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
+                          color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                          blurRadius: AppConstants.shadowBlurRadius,
+                          offset: AppConstants.shadowOffset,
                         ),
                       ],
                     ),
@@ -226,36 +222,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildCreateUserScreen(BuildContext context, WidgetRef ref) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppConstants.paddingXLarge),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppConstants.padding20),
               decoration: BoxDecoration(
-                color: AppColors.primaryIndigo.withOpacity(0.15),
+                color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.add_circle,
-                size: 64,
+                size: AppConstants.iconSizeXXXLarge,
                 color: AppColors.primaryIndigo,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppConstants.paddingXLarge),
             Text(
               'Создание профиля',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppConstants.paddingSmall),
             Text(
               'Заполните информацию для создания профиля',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF94A3B8),
+                    color: AppColors.tertiaryText,
                   ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: AppConstants.paddingXXLarge),
             ElevatedButton.icon(
               onPressed: () => _showCreateProfileDialog(context, ref),
               icon: const Icon(Icons.person_add),
@@ -264,8 +260,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 backgroundColor: AppColors.primaryIndigo,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
+                  horizontal: AppConstants.paddingXXLarge,
+                  vertical: AppConstants.paddingLarge,
                 ),
               ),
             ),
@@ -364,8 +360,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.primaryIndigo.withOpacity(0.1),
-            AppColors.primaryIndigo.withOpacity(0.05),
+            AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
+            AppColors.primaryIndigo.withOpacity(AppConstants.opacityXSmall),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -397,7 +393,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Text(
             user.email,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF94A3B8),
+                  color: AppColors.tertiaryText,
                 ),
           ),
         ],
@@ -433,19 +429,15 @@ class _ProfileField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final colors = context.themeColors;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppConstants.paddingMedium),
       child: Container(
         decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor),
+          color: colors.contrastBackgroundColor,
+          borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
+          border: Border.all(color: colors.contrastBorderColor),
         ),
         child: Material(
           color: Colors.transparent,
@@ -453,24 +445,24 @@ class _ProfileField extends StatelessWidget {
             onTap: isReadOnly || onEdit == null
                 ? null
                 : () => _showEditDialog(context),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppConstants.paddingLarge),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: Icon(
                       icon,
                       color: AppColors.primaryIndigo,
-                      size: 20,
+                      size: AppConstants.iconSize20,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppConstants.paddingLarge),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,14 +470,14 @@ class _ProfileField extends StatelessWidget {
                         Text(
                           label,
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.tertiaryText,
                               ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppConstants.padding6),
                         Text(
                           value,
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w500,
+                                fontWeight: AppConstants.fontWeightMedium,
                               ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -495,8 +487,8 @@ class _ProfileField extends StatelessWidget {
                   if (!isReadOnly)
                     Icon(
                       Icons.edit,
-                      color: AppColors.primaryIndigo.withOpacity(0.6),
-                      size: 20,
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityDisabled),
+                      size: AppConstants.iconSize20,
                     ),
                 ],
               ),
@@ -518,14 +510,16 @@ class _ProfileField extends StatelessWidget {
       return;
     }
 
-    final controller = TextEditingController(text: value);
+    // Для поля роста - если значение "Не указан", то пустое начальное значение
+    final initialValue = value == 'Не указан' ? '' : value;
+    final controller = TextEditingController(text: initialValue);
 
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge)),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppConstants.paddingXLarge),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -533,37 +527,37 @@ class _ProfileField extends StatelessWidget {
               Text(
                 'Редактировать $label',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppConstants.fontWeightSemiBold,
                     ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppConstants.paddingXLarge),
               TextField(
                 controller: controller,
                 keyboardType: keyboardType,
                 decoration: InputDecoration(
-                  hintText: label,
+                  hintText: value == 'Не указан' ? 'Не указан' : label,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                   ),
-                  contentPadding: const EdgeInsets.all(12),
+                  contentPadding: const EdgeInsets.all(AppConstants.paddingMedium),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppConstants.paddingXLarge),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                         ),
                       ),
                       child: const Text('Отмена'),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppConstants.paddingMedium),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
@@ -572,7 +566,7 @@ class _ProfileField extends StatelessWidget {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryIndigo,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -636,6 +630,8 @@ class _GenderDialog extends StatelessWidget {
   }
 
   Widget _genderOption(BuildContext context, String code, String label) {
+    final colors = context.themeColors;
+    
     return InkWell(
       onTap: () => Navigator.pop(context, code),
       child: Container(
@@ -643,12 +639,12 @@ class _GenderDialog extends StatelessWidget {
         decoration: BoxDecoration(
           color: currentValue == code
               ? AppColors.primaryIndigo.withOpacity(0.1)
-              : const Color(0xFFF8FAFC),
+              : colors.contrastBackgroundColor,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: currentValue == code
                 ? AppColors.primaryIndigo
-                : const Color(0xFFE2E8F0),
+                : colors.contrastBorderColor,
           ),
         ),
         child: Row(
@@ -659,7 +655,7 @@ class _GenderDialog extends StatelessWidget {
                   : Icons.radio_button_unchecked,
               color: currentValue == code
                   ? AppColors.primaryIndigo
-                  : const Color(0xFF94A3B8),
+                  : AppColors.tertiaryText,
             ),
             const SizedBox(width: 12),
             Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// Карточка с информацией о тренировке
@@ -36,22 +37,22 @@ class WorkoutCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppConstants.paddingLarge),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppConstants.paddingMedium),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
+                  borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
                 ),
                 child: Icon(
                   icon,
                   color: AppColors.primaryIndigo,
-                  size: 32,
+                  size: AppConstants.iconSizeLarge,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppConstants.paddingLarge),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,14 +61,14 @@ class WorkoutCard extends StatelessWidget {
                       title,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppConstants.paddingSmall),
                     Row(
                       children: [
                         Text(
                           'Время: $duration',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: AppConstants.paddingLarge),
                         Text(
                           'Калории: $calories',
                           style: Theme.of(context).textTheme.bodyMedium,
@@ -77,7 +78,7 @@ class WorkoutCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 16),
+              const Icon(Icons.arrow_forward_ios, size: AppConstants.iconSizeSmall),
             ],
           ),
         ),

@@ -79,5 +79,8 @@ class AppThemeDark {
         color: AppColors.darkTextSecondary,
       ),
     ),
+    extensions: <ThemeExtension<dynamic>>[
+      AppColorsTheme.dark,
+    ],
   );
 }

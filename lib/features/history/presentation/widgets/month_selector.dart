@@ -41,16 +41,12 @@ class MonthSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final formatter = DateFormat('MMMM yyyy', 'ru_RU');
     final monthString = formatter.format(selectedMonth);
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final colors = context.themeColors;
 
     return Container(
       decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border.all(color: borderColor),
+        color: colors.contrastBackgroundColor,
+        border: Border.all(color: colors.contrastBorderColor),
         borderRadius:
             BorderRadius.circular(AppConstants.borderRadiusMedium),
       ),
@@ -76,7 +72,7 @@ class MonthSelector extends StatelessWidget {
                   monthString,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.primaryIndigo,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppConstants.fontWeightSemiBold,
                   ),
                 ),
               ),
@@ -118,15 +114,12 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
     selectedYear = widget.initialDate.year;
     selectedMonth = widget.initialDate.month;
   }
-
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF0F172A) : Colors.white;
+    final colors = context.themeColors;
 
     return Dialog(
-      backgroundColor: backgroundColor,
+      backgroundColor: colors.backgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge),
       ),
@@ -139,7 +132,7 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
             Text(
               'Выберите месяц и год',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: AppConstants.fontWeightSemiBold,
               ),
             ),
             const SizedBox(height: AppConstants.paddingXLarge),
@@ -147,11 +140,9 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
             // Year selector
             Container(
               decoration: BoxDecoration(
-                color: isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                color: colors.contrastBackgroundColor,
                 border: Border.all(
-                  color: isDarkMode
-                      ? const Color(0xFF334155)
-                      : const Color(0xFFE2E8F0),
+                  color: colors.contrastBorderColor,
                 ),
                 borderRadius:
                     BorderRadius.circular(AppConstants.borderRadiusMedium),
@@ -211,15 +202,11 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppColors.primaryIndigo
-                          : (isDarkMode
-                              ? const Color(0xFF1E293B)
-                              : const Color(0xFFF8FAFC)),
+                          : colors.contrastBackgroundColor,
                       border: Border.all(
                         color: isSelected
                             ? AppColors.primaryIndigo
-                            : (isDarkMode
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFE2E8F0)),
+                            : colors.contrastBorderColor,
                       ),
                       borderRadius: BorderRadius.circular(
                         AppConstants.borderRadiusMedium,
@@ -231,9 +218,7 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
                         style: TextStyle(
                           color: isSelected
                               ? Colors.white
-                              : (isDarkMode
-                                  ? Colors.white70
-                                  : Colors.black87),
+                              : colors.textPrimaryColor,
                           fontWeight: isSelected
                               ? FontWeight.w600
                               : FontWeight.w500,

@@ -42,7 +42,7 @@ class HistoryScreen extends ConsumerWidget {
               Text(
                 'Ваша история тренировок будет отображаться здесь',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF94A3B8),
+                      color: AppColors.tertiaryText,
                     ),
                 textAlign: TextAlign.center,
               ),

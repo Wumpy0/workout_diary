@@ -20,7 +20,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text(
           'История тренировок',
-          style: TextStyle(fontWeight: FontWeight.w600),
+          style: TextStyle(fontWeight: AppConstants.fontWeightSemiBold),
         ),
         elevation: 0,
         centerTitle: false,
@@ -70,15 +70,15 @@ class WorkoutHistoryScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppConstants.paddingLarge),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(0.1),
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.fitness_center,
-                      size: 48,
-                      color: AppColors.primaryIndigo.withOpacity(0.5),
+                      size: AppConstants.iconSizeXLarge,
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityDisabled),
                     ),
                   ),
                   const SizedBox(height: AppConstants.paddingXLarge),
@@ -86,7 +86,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
                     'Нет тренировок за этот месяц',
                     style:
                         Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: AppConstants.fontWeightSemiBold,
                         ),
                   ),
                   const SizedBox(height: AppConstants.paddingMedium),

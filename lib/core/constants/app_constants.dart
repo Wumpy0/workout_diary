@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// Константы приложения
 /// 
 /// Централизованное хранилище всех магических чисел и строк для обеспечения
@@ -8,9 +10,13 @@ class AppConstants {
   // ──────────────────────────────────────────────────────────────────
   
   static const double paddingXSmall = 4;
+  static const double padding2 = 2;
+  static const double padding6 = 6;
   static const double paddingSmall = 8;
+  static const double padding10 = 10;
   static const double paddingMedium = 12;
   static const double paddingLarge = 16;
+  static const double padding20 = 20;
   static const double paddingXLarge = 24;
   static const double paddingXXLarge = 32;
 
@@ -18,6 +24,7 @@ class AppConstants {
   // BORDER RADIUS
   // ──────────────────────────────────────────────────────────────────
   
+  static const double borderRadius4 = 4;
   static const double borderRadiusSmall = 8;
   static const double borderRadiusMedium = 12;
   static const double borderRadiusLarge = 16;
@@ -27,7 +34,9 @@ class AppConstants {
   // ──────────────────────────────────────────────────────────────────
   
   static const double iconSizeSmall = 16;
+  static const double iconSize20 = 20;
   static const double iconSizeMedium = 24;
+  static const double iconSize26 = 26;
   static const double iconSizeLarge = 32;
   static const double iconSizeXLarge = 48;
   static const double iconSizeXXLarge = 64;
@@ -54,16 +63,21 @@ class AppConstants {
   // OPACITY
   // ──────────────────────────────────────────────────────────────────
   
+  static const double opacityXSmall = 0.05;
   static const double opacityLight = 0.1;
+  static const double opacitySmall = 0.15;
   static const double opacityMedium = 0.15;
+  static const double opacityMediumHigh = 0.3;
   static const double opacityStrong = 0.25;
   static const double opacityDisabled = 0.5;
 
   // ──────────────────────────────────────────────────────────────────
-  // FONT SIZES (для future use)
+  // FONT SIZES & FONT WEIGHTS
   // ──────────────────────────────────────────────────────────────────
   
   static const double fontSizeSmall = 12;
+  static const double fontSize11 = 11;
+  static const double fontSize13 = 13;
   static const double fontSizeMedium = 14;
   static const double fontSizeBase = 16;
   static const double fontSizeLarge = 18;
@@ -71,58 +85,23 @@ class AppConstants {
   static const double fontSizeXXLarge = 32;
   static const double fontSizeTitle = 44;
 
-  // ──────────────────────────────────────────────────────────────────
-  // STRINGS - Home Screen
-  // ──────────────────────────────────────────────────────────────────
-  
-  static const String homeGreeting = 'Добро пожаловать!';
-  static const String homeStatsLabel = 'Вот ваша статистика за сегодня';
-  static const String statsWorkouts = 'Тренировки';
-  static const String statsCalories = 'Калории';
-  static const String statsStreak = 'Серия';
-  static const String recentWorkouts = 'Последние тренировки';
-  static const String quickActions = 'Быстрые действия';
+  static const FontWeight fontWeightNormal = FontWeight.w400;
+  static const FontWeight fontWeightMedium = FontWeight.w500;
+  static const FontWeight fontWeightSemiBold = FontWeight.w600;
+  static const FontWeight fontWeightBold = FontWeight.w900;
 
   // ──────────────────────────────────────────────────────────────────
-  // STRINGS - Workout Data
+  // SHADOW & BLUR
   // ──────────────────────────────────────────────────────────────────
   
-  static const String workoutCardio = 'Кардио';
-  static const String workoutStrength = 'Силовая тренировка';
-  static const String workoutYoga = 'Йога';
-  static const String duration30 = '30 мин';
-  static const String duration45 = '45 мин';
-  static const String duration20 = '20 мин';
-  static const String calories250 = '250';
-  static const String calories350 = '350';
-  static const String calories100 = '100';
+  static const double shadowBlurRadius = 8;
+  static const Offset shadowOffset = Offset(0, 4);
+  static const Offset shadowOffsetSmall = Offset(0, 2);
 
   // ──────────────────────────────────────────────────────────────────
-  // STRINGS - Quick Actions
+  // BORDERS & DIVIDERS
   // ──────────────────────────────────────────────────────────────────
   
-  static const String actionNewWorkout = 'Новая тренировка';
-  static const String actionHistory = 'История';
-  static const String actionAchievements = 'Достижения';
-  static const String actionSettings = 'Настройки';
-
-  // ──────────────────────────────────────────────────────────────────
-  // STRINGS - Stats Values
-  // ──────────────────────────────────────────────────────────────────
-  
-  static const String statWorkoutsValue = '5';
-  static const String statCaloriesValue = '450';
-  static const String statStreakValue = '12';
-
-  // ──────────────────────────────────────────────────────────────────
-  // STRINGS - Messages
-  // ──────────────────────────────────────────────────────────────────
-  
-  static const String messageCardioTap = 'Нажата карточка: Кардио';
-  static const String messageStrengthTap = 'Нажата карточка: Силовая';
-  static const String messageYogaTap = 'Нажата карточка: Йога';
-  static const String messageNewWorkout = 'Новая тренировка';
-  static const String messageHistory = 'История тренировок';
-  static const String messageAchievements = 'Мои достижения';
-  static const String messageSettings = 'Настройки';
+  static const double borderWidth = 1;
+  static const double dividerHeight = 1;
 }

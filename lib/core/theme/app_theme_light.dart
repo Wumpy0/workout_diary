@@ -79,5 +79,8 @@ class AppThemeLight {
         color: AppColors.lightTextSecondary,
       ),
     ),
+    extensions: <ThemeExtension<dynamic>>[
+      AppColorsTheme.light,
+    ],
   );
 }

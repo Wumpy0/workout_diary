@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../exercises/data/models/exercise_model.dart';
 import '../../data/models/set_model.dart';
@@ -32,7 +33,7 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
   void initState() {
     super.initState();
     _animationController = AnimationController(
-      duration: const Duration(milliseconds: 300),
+      duration: AppConstants.durationNormal,
       vsync: this,
     );
   }
@@ -56,45 +57,39 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor =
-        isDarkMode ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final textColor =
-        isDarkMode ? const Color(0xFFF1F5F9) : const Color(0xFF1E293B);
+    final colors = context.themeColors;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: AppConstants.paddingLarge, vertical: AppConstants.paddingSmall),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
+        color: colors.contrastBackgroundColor,
+        borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
+        border: Border.all(color: colors.contrastBorderColor),
       ),
       child: Column(
         children: [
           // Header with exercise name
           InkWell(
             onTap: _toggleExpansion,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppConstants.paddingLarge),
               child: Row(
                 children: [
                   // Exercise icon
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: const Icon(
                       Icons.fitness_center,
                       color: AppColors.primaryIndigo,
-                      size: 20,
+                      size: AppConstants.iconSize20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppConstants.paddingMedium),
                   // Exercise info
                   Expanded(
                     child: Column(
@@ -103,17 +98,17 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                         Text(
                           widget.exercise.name,
                           style: TextStyle(
-                            color: textColor,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimaryColor,
+                            fontSize: AppConstants.fontSizeBase,
+                            fontWeight: AppConstants.fontWeightSemiBold,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppConstants.padding6),
                         Text(
                           '${widget.exercise.muscleGroup} • ${widget.sets.length} подходов',
                           style: const TextStyle(
-                            color: Color(0xFF64748B),
-                            fontSize: 13,
+                            color: AppColors.grayText,
+                            fontSize: AppConstants.fontSize13,
                           ),
                         ),
                       ],
@@ -125,7 +120,7 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                         .animate(_animationController),
                     child: const Icon(
                       Icons.expand_more,
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.tertiaryText,
                     ),
                   ),
                 ],
@@ -135,11 +130,11 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
           // Expanded content
           if (_isExpanded) ...[
             Container(
-              height: 1,
-              color: borderColor,
+              height: AppConstants.dividerHeight,
+              color: colors.contrastBorderColor,
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppConstants.paddingLarge),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -148,12 +143,12 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                     Text(
                       'Подходы',
                       style: TextStyle(
-                        color: textColor,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimaryColor,
+                        fontSize: AppConstants.fontSizeMedium,
+                        fontWeight: AppConstants.fontWeightMedium,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppConstants.paddingMedium),
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -161,35 +156,35 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                       itemBuilder: (context, index) {
                         final set = widget.sets[index];
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.only(bottom: AppConstants.paddingSmall),
                           child: _SetRow(set: set, index: index + 1),
                         );
                       },
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppConstants.paddingMedium),
                   ] else ...[
                     const Text(
                       'Нет подходов',
                       style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 14,
+                        color: AppColors.tertiaryText,
+                        fontSize: AppConstants.fontSizeMedium,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppConstants.paddingMedium),
                   ],
                   // Add set button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: widget.onAddSet,
-                      icon: const Icon(Icons.add, size: 18),
+                      icon: const Icon(Icons.add, size: AppConstants.iconSizeSmall),
                       label: const Text('Добавить подход'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryIndigo.withOpacity(0.1),
+                        backgroundColor: AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
                         foregroundColor: AppColors.primaryIndigo,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                         ),
                       ),
                     ),
@@ -216,18 +211,13 @@ class _SetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final rowColor = isDarkMode
-        ? const Color(0xFF0F172A).withOpacity(0.5)
-        : const Color(0xFFFFFFFF).withOpacity(0.5);
-    final textColor =
-        isDarkMode ? const Color(0xFFF1F5F9) : const Color(0xFF1E293B);
+    final colors = context.themeColors;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppConstants.paddingMedium),
       decoration: BoxDecoration(
-        color: rowColor,
-        borderRadius: BorderRadius.circular(8),
+        color: colors.overlayColor.withOpacity(AppConstants.opacityDisabled),
+        borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -235,14 +225,14 @@ class _SetRow extends StatelessWidget {
           Text(
             'Подход $index',
             style: TextStyle(
-              color: textColor,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+              color: colors.textPrimaryColor,
+              fontSize: AppConstants.fontSize13,
+              fontWeight: AppConstants.fontWeightMedium,
             ),
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppConstants.paddingLarge),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
@@ -286,17 +276,17 @@ class _SetInfo extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: Color(0xFF94A3B8),
-            fontSize: 11,
+            color: AppColors.tertiaryText,
+            fontSize: AppConstants.fontSize11,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppConstants.padding2),
         Text(
           value,
           style: const TextStyle(
             color: AppColors.primaryIndigo,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontSize: AppConstants.fontSizeSmall,
+            fontWeight: AppConstants.fontWeightSemiBold,
           ),
         ),
       ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// Карточка со статистикой (количество, значение, иконка)
@@ -32,39 +33,39 @@ class StatsCard extends StatelessWidget {
     
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: AppConstants.padding10, horizontal: AppConstants.paddingSmall),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
               child: Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(AppConstants.paddingSmall),
                 decoration: BoxDecoration(
-                  color: cardColor.withOpacity(0.1),
+                  color: cardColor.withOpacity(AppConstants.opacityLight),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
                   color: cardColor,
-                  size: 26,
+                  size: AppConstants.iconSize26,
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppConstants.padding6),
             Flexible(
               child: Text(
                 value,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
+                  fontSize: AppConstants.fontSizeLarge,
+                  fontWeight: AppConstants.fontWeightBold,
                   color: cardColor,
                 ),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppConstants.padding2),
             Flexible(
               child: Text(
                 label,
