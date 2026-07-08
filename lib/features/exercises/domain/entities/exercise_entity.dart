@@ -1,4 +1,4 @@
-/// Сущность упражнения (Domain layer)
+/// Сущность упражнения
 class ExerciseEntity {
   final int exerciseId;
   final String name;

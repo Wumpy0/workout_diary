@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
-import '../../data/models/exercise_model.dart';
-import '../providers/exercise_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/exercise_entity.dart';
+import '../../domain/providers/exercise_domain_providers.dart';
+import '../providers/exercise_presentation_providers.dart';
 import '../../../workout/presentation/widgets/dialogs.dart';
 
 class SelectExerciseScreen extends ConsumerWidget {
@@ -171,7 +172,7 @@ class _AddExerciseButton extends StatelessWidget {
 }
 
 class _ExerciseListItem extends StatelessWidget {
-  final ExerciseModel exercise;
+  final ExerciseEntity exercise;
   final VoidCallback onTap;
 
   const _ExerciseListItem({

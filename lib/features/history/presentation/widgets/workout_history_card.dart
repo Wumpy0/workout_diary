@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../workout/data/models/workout_model.dart';
-import '../providers/history_providers.dart';
+import '../../../workout/domain/entities/workout_entity.dart';
+import '../../../workout/domain/entities/workout_exercise_entity.dart';
+import '../../../workout/domain/providers/workout_domain_providers.dart';
 
 class WorkoutHistoryCard extends ConsumerStatefulWidget {
   final dynamic workout;
@@ -23,7 +24,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final workout = widget.workout as WorkoutModel;
+    final workout = widget.workout as WorkoutEntity;
     final colors = context.themeColors;
 
     return Container(
@@ -114,7 +115,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
     );
   }
 
-  Widget _buildWorkoutVolume(WorkoutModel workout) {
+  Widget _buildWorkoutVolume(WorkoutEntity workout) {
     // Теперь просто читаем volume из БД (заполняется триггерами)
     return Text(
       '${workout.volume.toStringAsFixed(0)} кг',
@@ -150,12 +151,12 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
     );
   }
 
-  Widget _buildExercisesList(BuildContext context, WorkoutModel workout) {
+  Widget _buildExercisesList(BuildContext context, WorkoutEntity workout) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final workoutRepo = ref.watch(historyWorkoutRepositoryProvider);
+    final workoutUseCases = ref.watch(workoutUseCasesProvider);
 
     return FutureBuilder(
-      future: workoutRepo.getCompleteWorkout(workout.workoutId),
+      future: workoutUseCases.getWorkoutById(workout.workoutId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
@@ -172,7 +173,9 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
         }
 
         final completeWorkout = snapshot.data;
-        if (completeWorkout == null || completeWorkout.exercises.isEmpty) {
+        final workoutExercises = completeWorkout?.workoutExercises ?? const <WorkoutExerciseEntity>[];
+
+        if (workoutExercises.isEmpty) {
           return Padding(
             padding: const EdgeInsets.all(AppConstants.paddingMedium),
             child: Text(
@@ -186,12 +189,14 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: completeWorkout.exercises.asMap().entries.map((entry) {
+          children: workoutExercises.asMap().entries.map((entry) {
             final exercise = entry.value;
+            final setsCount = exercise.sets?.length ?? 0;
+            final exerciseName = 'Упражнение ${exercise.exerciseId}';
 
             return Padding(
               padding: EdgeInsets.only(
-                bottom: entry.key < completeWorkout.exercises.length - 1
+                bottom: entry.key < workoutExercises.length - 1
                     ? AppConstants.paddingMedium
                     : 0,
               ),
@@ -211,7 +216,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                     Expanded(
                       flex: 1,
                       child: Text(
-                        exercise.exercise.name,
+                        exerciseName,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -231,7 +236,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                           Expanded(
                             child: _buildExerciseInfo(
                               label: 'Подходы',
-                              value: exercise.sets.length.toString(),
+                              value: setsCount.toString(),
                             ),
                           ),
                           const SizedBox(width: AppConstants.paddingMedium),

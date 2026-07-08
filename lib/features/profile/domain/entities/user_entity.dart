@@ -2,7 +2,6 @@
 class UserEntity {
   final int userId;
   final String name;
-  final String email;
   final DateTime? birthDate;
   final String? gender;
   final double? height;
@@ -11,13 +10,29 @@ class UserEntity {
   const UserEntity({
     required this.userId,
     required this.name,
-    required this.email,
     this.birthDate,
     this.gender,
     this.height,
     required this.createdAt,
   });
 
+  UserEntity copyWith({
+      int? userId,
+      String? name,
+      DateTime? birthDate,
+      String? gender,
+      double? height,
+      DateTime? createdAt,
+    }) =>
+      UserEntity(
+        userId: userId ?? this.userId,
+        name: name ?? this.name,
+        birthDate: birthDate ?? this.birthDate,
+        gender: gender ?? this.gender,
+        height: height ?? this.height,
+        createdAt: createdAt ?? this.createdAt,
+    );
+
   @override
-  String toString() => 'UserEntity(id: $userId, name: $name, email: $email)';
+  String toString() => 'UserEntity(id: $userId, name: $name';
 }

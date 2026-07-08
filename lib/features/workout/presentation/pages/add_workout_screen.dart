@@ -3,15 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../data/models/workout_model.dart';
-import '../../data/models/workout_exercise_model.dart';
-import '../../data/models/set_model.dart';
-import '../../../exercises/data/models/exercise_model.dart';
-import '../providers/workout_providers.dart';
+import '../../domain/entities/workout_entity.dart';
+import '../../domain/entities/workout_exercise_entity.dart';
+import '../../domain/providers/workout_domain_providers.dart';
+import '../../../exercises/domain/entities/exercise_entity.dart';
+import '../../../exercises/domain/providers/exercise_domain_providers.dart';
+import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
+import '../providers/workout_presentation_providers.dart';
+import '../../../profile/domain/providers/profile_domain_providers.dart';
 import '../../../../core/providers/database_providers.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/expandable_exercise_widget.dart';
 import '../../../exercises/presentation/pages/select_exercise_screen.dart';
+import '../../../history/presentation/providers/history_providers.dart';
+// WorkoutWithDetails moved into `WorkoutEntity.workoutExercises`
 
 class AddWorkoutScreen extends ConsumerWidget {
   const AddWorkoutScreen({super.key});
@@ -39,7 +44,7 @@ class AddWorkoutScreen extends ConsumerWidget {
 }
 
 class _AddWorkoutContent extends ConsumerStatefulWidget {
-  final WorkoutModel? currentWorkout;
+  final WorkoutEntity? currentWorkout;
 
   const _AddWorkoutContent({required this.currentWorkout});
 
@@ -49,7 +54,7 @@ class _AddWorkoutContent extends ConsumerStatefulWidget {
 }
 
 class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
-  List<WorkoutExerciseWithSets> _workoutExercises = [];
+  List<WorkoutExerciseEntity> _workoutExercises = [];
 
   @override
   void initState() {
@@ -63,54 +68,33 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     if (widget.currentWorkout == null) return;
 
     try {
-      final workoutRepo = ref.read(workoutRepositoryProvider);
-      final completeWorkout = await workoutRepo.getCompleteWorkout(
+      final workoutUseCases = ref.read(workoutUseCasesProvider);
+      final workout = await workoutUseCases.getWorkoutWithDetails(
         widget.currentWorkout!.workoutId,
       );
 
-      if (completeWorkout == null) {
+      if (workout == null) {
         _showErrorSnackBar('Тренировка не найдена');
         return;
       }
 
-      List<WorkoutExerciseWithSets> result = [];
-
-      for (final exercise in completeWorkout.exercises) {
-        result.add(
-          WorkoutExerciseWithSets(
-            workoutExercise: WorkoutExerciseModel(
-              workoutExerciseId: exercise.workoutExerciseId,
-              workoutId: widget.currentWorkout!.workoutId,
-              exerciseId: exercise.exercise.exerciseId,
-              volume: exercise.volume,
-              intensityAvg: exercise.intensityAvg,
-              fatigueAvg: exercise.fatigueAvg,
-              createdAt: DateTime.now(),
-            ),
-            exercise: exercise.exercise,
-            sets: exercise.sets,
-          ),
-        );
-      }
-
       if (mounted) {
-        setState(() => _workoutExercises = result);
+        setState(() => _workoutExercises = workout.workoutExercises ?? []);
       }
     } catch (e) {
       _showErrorSnackBar('Ошибка при загрузке упражнений');
     }
   }
 
-  Future<void> _addExerciseToWorkout(ExerciseModel exercise) async {
+  Future<void> _addExerciseToWorkout(ExerciseEntity exercise) async {
     int workoutId = widget.currentWorkout?.workoutId ?? 0;
 
     if (workoutId == 0) {
       try {
         final db = ref.read(databaseProvider);
-        final userId = ref.read(userIdProvider);
+        final userId = ref.read(userIdProvider).requireValue;
         workoutId = await db.createWorkout(
           userId: userId,
-          duration: 0,
         );
         ref.invalidate(currentWorkoutProvider);
       } catch (e) {
@@ -149,30 +133,50 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
   }
 
   Future<void> _addSetToExercise(int workoutExerciseId) async {
-    final setData = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (context) => AddSetDialog(
-        exercise: _workoutExercises
-            .firstWhere((e) =>
-                e.workoutExercise.workoutExerciseId == workoutExerciseId)
-            .exercise,
-      ),
-    );
+    late final WorkoutExerciseEntity workoutExercise;
 
-    if (setData != null && mounted) {
-      try {
-        final db = ref.read(databaseProvider);
-        await db.addSet(
-          workoutExerciseId: workoutExerciseId,
-          weight: setData['weight'] as double,
-          reps: setData['reps'] as int,
-          restTime: setData['restTime'] as int,
-          notes: setData['notes'] as String,
-        );
-        await _loadWorkoutExercises();
-      } catch (e) {
-        _showErrorSnackBar('Ошибка при добавлении подхода');
+    try {
+      workoutExercise = _workoutExercises.firstWhere(
+        (e) => e.workoutExerciseId == workoutExerciseId,
+      );
+    } catch (_) {
+      _showErrorSnackBar('Упражнение не найдено');
+      return;
+    }
+
+    try {
+      final exerciseUseCases = ref.read(exerciseUseCasesProvider);
+      final exercise = await exerciseUseCases.getExerciseById(
+        workoutExercise.exerciseId,
+      );
+
+      if (exercise == null) {
+        _showErrorSnackBar('Упражнение не найдено');
+        return;
       }
+
+      final setData = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (context) => AddSetDialog(exercise: exercise),
+      );
+
+      if (setData != null && mounted) {
+        try {
+          final db = ref.read(databaseProvider);
+          await db.addSet(
+            workoutExerciseId: workoutExerciseId,
+            weight: setData['weight'] as double,
+            reps: setData['reps'] as int,
+            restTime: setData['restTime'] as int,
+            notes: setData['notes'] as String,
+          );
+          await _loadWorkoutExercises();
+        } catch (e) {
+          _showErrorSnackBar('Ошибка при добавлении подхода');
+        }
+      }
+    } catch (e) {
+      _showErrorSnackBar('Ошибка при загрузке упражнения');
     }
   }
 
@@ -189,6 +193,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       if (mounted) {
         setState(() => _workoutExercises = []);
         ref.invalidate(currentWorkoutProvider);
+        // Инвалидируем кэш истории, чтобы новая завершённая тренировка отобразилась
+        ref.invalidate(workoutsByMonthProvider);
 
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -278,13 +284,31 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       itemCount: _workoutExercises.length,
       itemBuilder: (context, index) {
         final item = _workoutExercises[index];
-        return ExpandableExerciseWidget(
-          exercise: item.exercise,
-          sets: item.sets,
-          onAddSet: () => _addSetToExercise(
-            item.workoutExercise.workoutExerciseId,
+        final exerciseAsync = ref.watch(getExerciseByIdProvider(item.exerciseId));
+
+        return exerciseAsync.when(
+          data: (exercise) {
+            if (exercise == null) {
+              return const SizedBox.shrink();
+            }
+
+            return ExpandableExerciseWidget(
+              exercise: exercise,
+              sets: item.sets ?? const [],
+              onAddSet: () => _addSetToExercise(
+                item.workoutExerciseId,
+              ),
+              onRemoveExercise: () {},
+            );
+          },
+          loading: () => const Padding(
+            padding: EdgeInsets.all(AppConstants.paddingLarge),
+            child: Center(child: CircularProgressIndicator()),
           ),
-          onRemoveExercise: () {},
+          error: (error, stackTrace) => Padding(
+            padding: const EdgeInsets.all(AppConstants.paddingLarge),
+            child: Text('Ошибка загрузки упражнения: $error'),
+          ),
         );
       },
     );
@@ -313,7 +337,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
           Expanded(
             child: ElevatedButton(
               onPressed: () async {
-                final result = await showDialog<ExerciseModel>(
+                final result = await showDialog<ExerciseEntity>(
                   context: context,
                   builder: (context) => const Dialog(
                     insetPadding: EdgeInsets.all(0),
@@ -350,16 +374,4 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       ),
     );
   }
-}
-
-class WorkoutExerciseWithSets {
-  final WorkoutExerciseModel workoutExercise;
-  final ExerciseModel exercise;
-  final List<SetModel> sets;
-
-  WorkoutExerciseWithSets({
-    required this.workoutExercise,
-    required this.exercise,
-    required this.sets,
-  });
 }

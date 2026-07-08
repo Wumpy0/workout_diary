@@ -11,12 +11,6 @@ class Users extends Table {
   /// Имя пользователя
   TextColumn get name => text()();
 
-  /// Email (уникальный)
-  TextColumn get email => text().unique()();
-
-  /// Хэш пароля (для будущей авторизации)
-  TextColumn get passwordHash => text().withDefault(const Constant(''))();
-
   /// Дата рождения
   DateTimeColumn get birthDate => dateTime().nullable()();
 

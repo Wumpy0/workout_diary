@@ -13,10 +13,7 @@ class Workouts extends Table {
   IntColumn get userId => integer().references(Users, #userId)();
 
   /// Длительность в минутах
-  IntColumn get duration => integer()();
-
-  /// Средний пульс (nullable, пока нет интеграции с датчиками)
-  IntColumn get avgHeartRate => integer().nullable()();
+  IntColumn get duration => integer().withDefault(const Constant(0))();
 
   /// Примечания к тренировке
   TextColumn get notes => text().withDefault(const Constant(''))();

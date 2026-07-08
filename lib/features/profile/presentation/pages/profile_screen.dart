@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../data/models/user_model.dart';
-import '../providers/profile_providers.dart';
+import '../../domain/entities/user_entity.dart';
+import '../../domain/providers/profile_domain_providers.dart';
+import '../providers/profile_presentation_providers.dart';
 import '../../../settings/presentation/pages/settings_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -17,9 +18,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
-    // Hardcoded user ID for now (can be extended with Firebase Auth)
-    const userId = 1;
-    final userAsync = ref.watch(currentUserProvider(userId));
+    final userAsync = ref.watch(currentUserProvider);
 
     return userAsync.when(
       loading: () => const Scaffold(
@@ -51,14 +50,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           icon: Icons.person,
                           onEdit: (newValue) =>
                               _updateUserField(context, ref, 'name', newValue, user),
-                        ),
-                        _ProfileField(
-                          label: 'Email',
-                          value: user.email,
-                          icon: Icons.email,
-                          keyboardType: TextInputType.emailAddress,
-                          onEdit: (newValue) =>
-                              _updateUserField(context, ref, 'email', newValue, user),
                         ),
                         _ProfileField(
                           label: 'Дата рождения',
@@ -171,18 +162,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     WidgetRef ref,
     String field,
     dynamic value,
-    UserModel user,
+    UserEntity user,
   ) async {
     try {
-      final userRepo = ref.read(userRepositoryProvider);
-      UserModel updatedUser = user;
+      
+      final userUsecasesProvider = ref.read(userUseCasesProvider);
+      UserEntity updatedUser = user;
 
       switch (field) {
         case 'name':
           updatedUser = user.copyWith(name: value as String);
-          break;
-        case 'email':
-          updatedUser = user.copyWith(email: value as String);
           break;
         case 'birthDate':
           updatedUser = user.copyWith(birthDate: value as DateTime?);
@@ -195,8 +184,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           break;
       }
 
-      await userRepo.updateUser(updatedUser);
-      ref.invalidate(currentUserProvider(1));  // Invalidate with userId = 1
+      await userUsecasesProvider.updateUserProfile(updatedUser: updatedUser);
+      ref.invalidate(currentUserProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -322,12 +311,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     try {
       final userUseCases = ref.read(userUseCasesProvider);
-      // Генерируем уникальный email с временной меткой, чтобы избежать ошибок валидации
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      await userUseCases.createUserProfile(
-        name: name,
-        email: 'user_$timestamp@app.local',
-      );
+      await userUseCases.createUserProfile(name: name);
 
       if (mounted) {
         Navigator.pop(context);
@@ -351,7 +335,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Widget _buildProfileHeader(BuildContext context, UserModel user) {
+  Widget _buildProfileHeader(BuildContext context, UserEntity user) {
     return Container(
       padding: const EdgeInsets.symmetric(
         vertical: AppConstants.paddingXXLarge,
@@ -387,13 +371,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             user.name,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: AppConstants.paddingXSmall),
-          Text(
-            user.email,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.tertiaryText,
                 ),
           ),
         ],

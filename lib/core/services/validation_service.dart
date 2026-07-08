@@ -25,12 +25,24 @@ class ValidationService {
     if (muscleGroup == null || muscleGroup.isEmpty) {
       return 'Мышечная группа не может быть пустой';
     }
+    if (muscleGroup.trim().length < 2) {
+      return 'Мышечная группа должна содержать минимум 2 символа';
+    }
+    if (muscleGroup.length > 50) {
+      return 'Мышечная группа не может быть длиннее 50 символов';
+    }
     return null;
   }
 
   static String? validateExerciseType(String? type) {
     if (type == null || type.isEmpty) {
       return 'Тип упражнения не может быть пустым';
+    }
+    if (type.trim().length < 2) {
+      return 'Тип упражнения должен содержать минимум 2 символа';
+    }
+    if (type.length > 50) {
+      return 'Тип упражнения не может быть длиннее 50 символов';
     }
     return null;
   }
@@ -94,8 +106,8 @@ class ValidationService {
     if (weight == null || weight < 0) {
       return 'Вес должен быть положительным числом';
     }
-    if (weight > 500) {
-      return 'Вес не может быть больше 500 кг';
+    if (weight > 1000) {
+      return 'Вес не может быть больше 1000 кг';
     }
     return null;
   }
@@ -105,8 +117,8 @@ class ValidationService {
     if (reps == null || reps <= 0) {
       return 'Количество повторений должно быть больше нуля';
     }
-    if (reps > 1000) {
-      return 'Количество повторений не может быть больше 1000';
+    if (reps > 10000) {
+      return 'Количество повторений не может быть больше 10000';
     }
     return null;
   }
@@ -116,8 +128,8 @@ class ValidationService {
     if (restTime == null || restTime < 0) {
       return 'Время отдыха не может быть отрицательным';
     }
-    if (restTime > 3600) {
-      return 'Время отдыха не может быть больше 1 часа';
+    if (restTime > 36000) {
+      return 'Время отдыха не может быть больше 10 часов';
     }
     return null;
   }

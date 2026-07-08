@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/providers/database_providers.dart';
-import '../../../workout/presentation/providers/workout_providers.dart';
-import '../../../workout/data/models/workout_model.dart';
-import '../../../workout/data/repositories/workout_repository.dart';
+import '../../../workout/domain/entities/workout_entity.dart';
+import '../../domain/providers/history_domain_providers.dart';
+import '../../../profile/domain/providers/profile_domain_providers.dart';
 
 /// Provider для выбранного месяца в истории
 /// По умолчанию текущий месяц
@@ -13,49 +12,66 @@ final selectedMonthProvider = StateProvider<DateTime>((ref) {
   return DateTime(now.year, now.month);
 });
 
-/// Provider для репозитория тренировок (переиспользуем из workout)
-final historyWorkoutRepositoryProvider = Provider<WorkoutRepository>((ref) {
-  final database = ref.watch(databaseProvider);
-  return WorkoutRepository(database: database);
-});
 
 /// Provider для загрузки тренировок за выбранный месяц
 /// Группирует тренировки по датам
-final workoutsByMonthProvider = FutureProvider<Map<DateTime, List<WorkoutModel>>>((ref) async {
-  final userId = ref.watch(userIdProvider);
+final workoutsByMonthProvider = FutureProvider<Map<DateTime, List<WorkoutEntity>>>((ref) async {
+  final userUseCases = ref.watch(userUseCasesProvider);
+  final userId = (await userUseCases.getCurrentUser())?.userId;
   final selectedMonth = ref.watch(selectedMonthProvider);
-  final workoutRepo = ref.watch(historyWorkoutRepositoryProvider);
+  final historyUseCases = ref.watch(historyUseCasesProvider);
   
-  // Получаем дату начала и конца месяца
+  if (userId == null) {
+    print('📅 Provider: no user logged in, returning empty map');
+    return {};
+  }
+  
+  print('📅 Provider: loading workouts for user=$userId, month=$selectedMonth');
+  
+  // Получаем дату начала месяца (00:00:00)
   final firstDay = DateTime(selectedMonth.year, selectedMonth.month, 1);
-  final lastDay = DateTime(selectedMonth.year, selectedMonth.month + 1, 0);
+  // Получаем дату КОНЦА месяца (23:59:59) - это ВАЖНО!
+  // DateTime(year, month+1, 0) это начало последнего дня (00:00)
+  // Нужно добавить почти целый день (86399 секунд = 23:59:59)
+  final lastDay = DateTime(selectedMonth.year, selectedMonth.month + 1, 0)
+      .add(const Duration(hours: 23, minutes: 59, seconds: 59));
+  
+  print('📅 Provider: date range: $firstDay to $lastDay');
   
   // Загружаем тренировки за месяц
-  final workouts = await workoutRepo.getWorkoutsByDateRange(
+  final workouts = await historyUseCases.getCompleteWorkouts(
     userId: userId,
     startDate: firstDay,
     endDate: lastDay,
   );
   
+  print('📅 Provider: got ${workouts.length} workouts from repo');
+  
   // Группируем по датам
-  final Map<DateTime, List<WorkoutModel>> grouped = {};
+  final Map<DateTime, List<WorkoutEntity>> grouped = {};
   
   for (final workout in workouts) {
     final dateKey = DateTime(workout.createdAt.year, workout.createdAt.month, workout.createdAt.day);
+    print('📅 Provider: grouping workout id=${workout.workoutId} to date=$dateKey');
     if (grouped[dateKey] == null) {
       grouped[dateKey] = [];
     }
     grouped[dateKey]!.add(workout);
   }
   
+  print('📅 Provider: grouped into ${grouped.length} date groups');
+  
   // Сортируем даты в обратном порядке (новые сверху)
   final sortedKeys = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
   
-  return Map.fromIterable(
+  final result = Map.fromIterable(
     sortedKeys,
     key: (k) => k as DateTime,
-    value: (k) => grouped[k] as List<WorkoutModel>,
+    value: (k) => grouped[k] as List<WorkoutEntity>,
   );
+  
+  print('📅 Provider: returning ${result.length} date groups');
+  return result;
 });
 
 /// Provider для форматирования даты в строку

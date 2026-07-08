@@ -1,0 +1,28 @@
+import '../entities/exercise_entity.dart';
+
+/// Абстрактный репозиторий для работы с упражнениями
+/// Определяет контракт для data слоя
+abstract class ExerciseRepository {
+  /// Получить все упражнения
+  Future<List<ExerciseEntity>> getAllExercises();
+
+  /// Следить за изменениями всех упражнений в реальном времени
+  Stream<List<ExerciseEntity>> watchAllExercises();
+
+  /// Получить упражнения по группе мышц
+  Future<List<ExerciseEntity>> getExercisesByMuscleGroup(String muscleGroup);
+
+  /// Получить упражнение по ID
+  Future<ExerciseEntity?> getExerciseById(int exerciseId);
+
+  /// Создать новое упражнение
+  Future<int> createExercise({
+    required String name,
+    required String muscleGroup,
+    required String type,
+    String? description,
+  });
+
+  /// Удалить упражнение по ID
+  Future<void> deleteExercise(int exerciseId);
+}

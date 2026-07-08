@@ -1,13 +1,76 @@
-import '../../data/models/workout_model.dart';
-import '../../data/repositories/workout_repository.dart';
+import 'dart:developer' as developer;
+import '../entities/workout_entity.dart';
+import '../entities/workout_exercise_entity.dart';
+import '../repositories/workout_repository.dart';
+import '../repositories/workout_exercise_repository.dart';
+import '../repositories/set_repository.dart';
+import '../../../exercises/domain/repositories/exercise_repository.dart';
 
 class WorkoutUseCases {
   final WorkoutRepository _workoutRepository;
+  final WorkoutExerciseRepository _workoutExerciseRepository;
+  final SetRepository _setRepository;
+  final ExerciseRepository _exerciseRepository;
 
   WorkoutUseCases({
     required WorkoutRepository workoutRepository,
+    required WorkoutExerciseRepository workoutExerciseRepository,
+    required SetRepository setRepository,
+    required ExerciseRepository exerciseRepository,
   })
-      : _workoutRepository = workoutRepository;
+      : _workoutRepository = workoutRepository,
+        _workoutExerciseRepository = workoutExerciseRepository,
+        _setRepository = setRepository,
+        _exerciseRepository = exerciseRepository;
+
+  Future<WorkoutEntity?> getWorkoutById(int workoutId) async {
+    try {
+      if (workoutId <= 0) {
+        throw WorkoutException('ID тренировки должен быть положительным');
+      }
+
+      return await _workoutRepository.getWorkoutById(workoutId);
+    } catch (e) {
+      throw WorkoutException('Ошибка при загрузке тренировки: $e');
+    }
+  }
+
+  Future<WorkoutEntity?> getWorkoutWithDetails(int workoutId) async {
+    try {
+      if (workoutId <= 0) {
+        throw WorkoutException('ID тренировки должен быть положительным');
+      }
+
+      // 1. Получить саму тренировку
+      final workout = await _workoutRepository.getWorkoutById(workoutId);
+      if (workout == null) {
+        return null;
+      }
+
+      // 2. Получить ID упражнений в тренировке
+      final workoutExercises = 
+          await _workoutExerciseRepository.getExercisesInWorkout(workoutId);
+
+      // 3. Для каждого упражнения загрузить Exercise данные + Sets
+      for (final workoutExercise in workoutExercises) {
+
+        // Получить все подходы для этого упражнения
+        final sets = await _setRepository.getSetsForExercise(workoutExercise.workoutExerciseId);
+        
+        workoutExercise.copyWith(sets: sets);
+      }
+
+      // Возвращаем исходный WorkoutEntity с заполненным опциональным полем workoutExercises
+      return workout.copyWith(workoutExercises: workoutExercises);
+    } catch (e, stackTrace) {
+      developer.log(
+        '❌ Ошибка при загрузке тренировки с деталями: $e',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      throw WorkoutException('Ошибка при загрузке деталей тренировки: $e');
+    }
+  }
 
   Future<int> startNewWorkout(int userId) async {
     try {
@@ -22,7 +85,6 @@ class WorkoutUseCases {
 
       final workoutId = await _workoutRepository.createWorkout(
         userId: userId,
-        duration: 0,
       );
 
       return workoutId;
@@ -32,45 +94,68 @@ class WorkoutUseCases {
   }
 
   Future<void> completeWorkout(int workoutId) async {
+    developer.log('🏋️ Начинаем завершение тренировки ID: $workoutId');
     try {
       if (workoutId <= 0) {
         throw WorkoutException('ID тренировки должен быть положительным');
       }
 
+      developer.log('📋 Получаем данные тренировки...');
       final workout = await _workoutRepository.getWorkoutById(workoutId);
       if (workout == null) {
         throw WorkoutException('Тренировка не найдена');
       }
+      developer.log('✅ Тренировка найдена: ${workout.workoutId}');
 
-      final exercises = await _workoutRepository.getExercisesInWorkout(workoutId);
+      developer.log('🏋️ Получаем упражнения...');
+      final exercises = await _workoutExerciseRepository.getExercisesInWorkout(workoutId);
       if (exercises.isEmpty) {
         throw WorkoutException('Тренировка должна содержать минимум одно упражнение');
       }
+      developer.log('✅ Найдено упражнений: ${exercises.length}');
 
+      developer.log('📊 Рассчитываем метрики...');
       final metrics = await _calculateWorkoutMetrics(workoutId);
+      developer.log('✅ Метрики рассчитаны: volume=${metrics.totalVolume}, intensity=${metrics.avgIntensity}');
 
       // Завершаем тренировку, устанавливая completedAt
-      // duration будет автоматически высчитан триггером!
-      final completedWorkout = WorkoutModel(
+      final now = DateTime.now();
+      
+      developer.log('🔧 Сохраняем тренировку...');
+      final completedWorkout = WorkoutEntity(
         workoutId: workout.workoutId,
         userId: workout.userId,
-        duration: 0, // Триггер пересчитает это значение
-        avgHeartRate: metrics.avgHeartRate,
+        duration: workout.duration,
         notes: workout.notes,
         volume: metrics.totalVolume,
         intensityAvg: metrics.avgIntensity,
         fatigueAvg: metrics.avgFatigue,
-        completedAt: DateTime.now(),
+        completedAt: now,
         createdAt: workout.createdAt,
       );
+      developer.log('✅ Объект составлен: $completedWorkout');
 
+      developer.log('💾 Сохраняем тренировку в БД...');
+      developer.log('   - workoutId: ${completedWorkout.workoutId}');
+      developer.log('   - completedAt: ${completedWorkout.completedAt}');
+      developer.log('   - volume: ${completedWorkout.volume}');
       await _workoutRepository.updateWorkout(completedWorkout);
-    } catch (e) {
+      
+      // Проверяем что сохранилось в БД
+      developer.log('🔍 Проверяем что сохранилось в БД...');
+      final saved = await _workoutRepository.getWorkoutById(completedWorkout.workoutId);
+      if (saved != null) {
+        developer.log('✅ Workout from DB: duration=${saved.duration} мин, completedAt=${saved.completedAt}');
+      }
+      
+      developer.log('✅ ✅ ✅ Тренировка успешно завершена!');
+    } catch (e, stackTrace) {
+      developer.log('❌ ОШИБКА при завершении тренировки: $e', error: e, stackTrace: stackTrace);
       throw WorkoutException('Ошибка при завершении тренировки: $e');
     }
   }
 
-  Future<WorkoutModel?> getActiveWorkout(int userId) async {
+  Future<WorkoutEntity?> getActiveWorkout(int userId) async {
     try {
       if (userId <= 0) {
         throw WorkoutException('ID пользователя должен быть положительным');
@@ -82,7 +167,7 @@ class WorkoutUseCases {
     }
   }
 
-  Future<List<WorkoutModel>> getUserWorkouts(int userId) async {
+  Future<List<WorkoutEntity>> getUserWorkouts(int userId) async {
     try {
       if (userId <= 0) {
         throw WorkoutException('ID пользователя должен быть положительным');
@@ -96,7 +181,7 @@ class WorkoutUseCases {
     }
   }
 
-  Stream<List<WorkoutModel>> watchUserWorkouts(int userId) {
+  Stream<List<WorkoutEntity>> watchUserWorkouts(int userId) {
     return _workoutRepository.watchWorkoutsByUserId(userId).map((workouts) {
       workouts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return workouts;
@@ -149,11 +234,10 @@ class WorkoutUseCases {
         throw WorkoutException('Тренировка не найдена');
       }
 
-      final updatedWorkout = WorkoutModel(
+      final updatedWorkout = WorkoutEntity(
         workoutId: workout.workoutId,
         userId: workout.userId,
         duration: workout.duration,
-        avgHeartRate: workout.avgHeartRate,
         notes: note.trim(),
         volume: workout.volume,
         intensityAvg: workout.intensityAvg,
@@ -208,30 +292,30 @@ class WorkoutUseCases {
     }
   }
 
-  Future<WorkoutModel?> _getActiveWorkout(int userId) async {
+  Future<WorkoutEntity?> _getActiveWorkout(int userId) async {
     final workouts = await _workoutRepository.getWorkoutsByUserId(userId);
     return workouts
-        .cast<WorkoutModel?>()
+        .cast<WorkoutEntity?>()
         .firstWhere((w) => w != null && w.completedAt == null, orElse: () => null);
   }
 
   Future<WorkoutMetrics> _calculateWorkoutMetrics(int workoutId) async {
-    final exercises = await _workoutRepository.getExercisesInWorkout(workoutId);
+    final exercises = await _workoutExerciseRepository.getExercisesInWorkout(workoutId);
 
     if (exercises.isEmpty) {
       return WorkoutMetrics.empty();
     }
 
+    // ✅ Просто суммируем уже вычисленные значения из БД (триггеры их пересчитали)
+    // Вместо N+1 запросов и пересчётов в коде
     double totalVolume = 0;
     double totalIntensity = 0;
     double totalFatigue = 0;
 
     for (final exercise in exercises) {
-      final sets = await _workoutRepository.getSetsForExercise(exercise.workoutExerciseId);
-      
-      for (final set in sets) {
-        totalVolume += ((set.weight) * (set.reps)).toDouble();
-      }
+      totalVolume += exercise.volume;
+      totalIntensity += exercise.intensityAvg;
+      totalFatigue += exercise.fatigueAvg;
     }
 
     final avgIntensity = exercises.isNotEmpty
@@ -245,7 +329,6 @@ class WorkoutUseCases {
 
     return WorkoutMetrics(
       duration: estimatedDuration,
-      avgHeartRate: 130,
       totalVolume: totalVolume.toDouble(),
       avgIntensity: avgIntensity.toDouble(),
       avgFatigue: avgFatigue.toDouble(),
@@ -255,14 +338,12 @@ class WorkoutUseCases {
 
 class WorkoutMetrics {
   final int duration;
-  final int avgHeartRate;
   final double totalVolume;
   final double avgIntensity;
   final double avgFatigue;
 
   WorkoutMetrics({
     required this.duration,
-    required this.avgHeartRate,
     required this.totalVolume,
     required this.avgIntensity,
     required this.avgFatigue,
@@ -271,7 +352,6 @@ class WorkoutMetrics {
   factory WorkoutMetrics.empty() {
     return WorkoutMetrics(
       duration: 0,
-      avgHeartRate: 0,
       totalVolume: 0,
       avgIntensity: 0,
       avgFatigue: 0,

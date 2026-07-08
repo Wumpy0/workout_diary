@@ -5,7 +5,7 @@ import 'exercise_table.dart';
 /// Таблица упражнений в тренировке
 /// 
 /// Связывает конкретное упражнение с конкретной тренировкой.
-/// Один тренировке может быть много упражнений.
+/// В одной тренировке может быть много упражнений.
 @DataClassName('WorkoutExerciseData')
 class WorkoutExercises extends Table {
   /// Уникальный идентификатор
@@ -17,7 +17,7 @@ class WorkoutExercises extends Table {
   /// ID упражнения (внешний ключ)
   IntColumn get exerciseId => integer().references(Exercises, #exerciseId)();
 
-  /// Общий объём упражнения (в кг или условных единицах)
+  /// Общий объём упражнения (в кг)
   RealColumn get volume => real().withDefault(const Constant(0))();
 
   /// Средняя интенсивность для этого упражнения (0-100)

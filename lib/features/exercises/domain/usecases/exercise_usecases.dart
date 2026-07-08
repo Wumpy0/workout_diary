@@ -1,5 +1,5 @@
-import '../../data/models/exercise_model.dart';
-import '../../data/repositories/exercise_repository.dart';
+import '../entities/exercise_entity.dart';
+import '../repositories/exercise_repository.dart';
 
 class ExerciseUseCases {
   final ExerciseRepository _exerciseRepository;
@@ -7,7 +7,7 @@ class ExerciseUseCases {
   ExerciseUseCases({required ExerciseRepository exerciseRepository})
       : _exerciseRepository = exerciseRepository;
 
-  Future<List<ExerciseModel>> getAllExercises() async {
+  Future<List<ExerciseEntity>> getAllExercises() async {
     try {
       final exercises = await _exerciseRepository.getAllExercises();
       exercises.sort((a, b) => a.name.compareTo(b.name));
@@ -17,14 +17,14 @@ class ExerciseUseCases {
     }
   }
 
-  Stream<List<ExerciseModel>> watchAllExercisesForUI() {
+  Stream<List<ExerciseEntity>> watchAllExercisesForUI() {
     return _exerciseRepository.watchAllExercises().map((exercises) {
       exercises.sort((a, b) => a.name.compareTo(b.name));
       return exercises;
     });
   }
 
-  Future<List<ExerciseModel>> getExercisesByMuscleGroup(String muscleGroup) async {
+  Future<List<ExerciseEntity>> getExercisesByMuscleGroup(String muscleGroup) async {
     try {
       if (muscleGroup.isEmpty) {
         throw ExerciseException('Мышечная группа не может быть пустой');
@@ -63,7 +63,7 @@ class ExerciseUseCases {
     }
   }
 
-  Future<ExerciseModel?> getExerciseById(int exerciseId) async {
+  Future<ExerciseEntity?> getExerciseById(int exerciseId) async {
     try {
       if (exerciseId <= 0) {
         throw ExerciseException('ID упражнения должен быть положительным');

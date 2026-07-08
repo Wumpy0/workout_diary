@@ -10,7 +10,7 @@ import 'tables/set_table.dart';
 
 /// Основная конфигурация базы данных
 /// 
-/// Использует Drift (ранее Moor) для работы с SQLite.
+/// Использует Drift для работы с SQLite.
 /// Обеспечивает типобезопасность и реактивное программирование.
 part 'app_database.g.dart';
 
@@ -52,6 +52,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// Создаёт триггеры и индексы для автоматического расчёта объёма упражнений и тренировок
   Future<void> _createTriggers() async {
+    // Включаем рекурсивные триггеры для SQLite
+    await customStatement('PRAGMA recursive_triggers = ON');
+    
     // Создаём индексы для оптимизации запросов
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_workouts_userId ON workouts(user_id)',
@@ -80,7 +83,7 @@ class AppDatabase extends _$AppDatabase {
       BEGIN
         UPDATE workout_exercises
         SET volume = (
-          SELECT COALESCE(SUM(weight * reps), 0)
+          SELECT COALESCE(SUM(volume), 0)
           FROM sets
           WHERE workout_exercise_id = NEW.workout_exercise_id
         )
@@ -96,7 +99,7 @@ class AppDatabase extends _$AppDatabase {
       BEGIN
         UPDATE workout_exercises
         SET volume = (
-          SELECT COALESCE(SUM(weight * reps), 0)
+          SELECT COALESCE(SUM(volume), 0)
           FROM sets
           WHERE workout_exercise_id = NEW.workout_exercise_id
         )
@@ -112,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
       BEGIN
         UPDATE workout_exercises
         SET volume = (
-          SELECT COALESCE(SUM(weight * reps), 0)
+          SELECT COALESCE(SUM(volume), 0)
           FROM sets
           WHERE workout_exercise_id = OLD.workout_exercise_id
         )
@@ -136,7 +139,7 @@ class AppDatabase extends _$AppDatabase {
       END
     ''');
 
-    // Триггер 5: При вставке нового упражнения обновляем volume в workouts
+    // Триггер 5: При вставке нового упражнения в workout_exercises обновляем volume в workouts
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_insert
       AFTER INSERT ON workout_exercises
@@ -152,7 +155,7 @@ class AppDatabase extends _$AppDatabase {
       END
     ''');
 
-    // Триггер 6: При удалении упражнения обновляем volume в workouts
+    // Триггер 6: При удалении упражнения в workout_exercises обновляем volume в workouts
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_delete
       AFTER DELETE ON workout_exercises
@@ -167,19 +170,35 @@ class AppDatabase extends _$AppDatabase {
         WHERE workout_id = OLD.workout_id;
       END
     ''');
+
+    // Триггер 7: При изменении completed_at пересчитываем длительность
+    // Срабатывает когда тренировка завершается (устанавливается completedAt)
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS update_workout_duration_on_time_change
+      AFTER UPDATE OF completed_at ON workouts
+      FOR EACH ROW
+      WHEN NEW.completed_at IS NOT NULL AND OLD.completed_at IS NULL
+      BEGIN
+        UPDATE workouts
+        SET duration = MAX(0, CAST((julianday(NEW.completed_at) - julianday(NEW.created_at)) * 24 * 60 AS INTEGER))
+        WHERE workout_id = NEW.workout_id AND duration = 0;
+      END
+    ''');
   }
 
   // ──────────────────────────────────────────────────────────────────
   // USER QUERIES
   // ──────────────────────────────────────────────────────────────────
 
+  // Получить текущего пользователя
+  Future<UserData?> getCurrentUser() => (select(users)
+        ..orderBy([(u) => OrderingTerm(expression: u.createdAt, mode: OrderingMode.desc)])
+        ..limit(1))
+      .getSingleOrNull();
+
   /// Получить пользователя по ID
   Future<UserData?> getUserById(int userId) =>
       (select(users)..where((u) => u.userId.equals(userId))).getSingleOrNull();
-
-  /// Получить пользователя по email
-  Future<UserData?> getUserByEmail(String email) =>
-      (select(users)..where((u) => u.email.equals(email))).getSingleOrNull();
 
   /// Получить всех пользователей (Stream для реактивности)
   Stream<List<UserData>> watchAllUsers() =>
@@ -188,8 +207,6 @@ class AppDatabase extends _$AppDatabase {
   /// Создать нового пользователя
   Future<int> createUser({
     required String name,
-    required String email,
-    String? passwordHash,
     DateTime? birthDate,
     String? gender,
     double? height,
@@ -197,8 +214,6 @@ class AppDatabase extends _$AppDatabase {
       into(users).insert(
         UsersCompanion(
           name: Value(name),
-          email: Value(email),
-          passwordHash: Value(passwordHash ?? ''),
           birthDate: Value(birthDate),
           gender: Value(gender),
           height: Value(height),
@@ -206,7 +221,20 @@ class AppDatabase extends _$AppDatabase {
       );
 
   /// Обновить пользователя
-  Future<bool> updateUser(UserData user) => update(users).replace(user);
+  /// Обновляет только изменяемые поля. createdAt не меняется.
+  Future<bool> updateUser(UserData user) async {
+    final rowsAffected = await (update(users)..where((u) => u.userId.equals(user.userId)))
+      .write(
+        UsersCompanion(
+          name: Value(user.name),
+          birthDate: Value(user.birthDate),
+          gender: Value(user.gender),
+          height: Value(user.height),
+          updatedAt: Value(user.updatedAt),
+        ),
+      );
+    return rowsAffected > 0;
+  }
 
   /// Удалить пользователя
   Future<int> deleteUser(int userId) =>
@@ -277,12 +305,19 @@ class AppDatabase extends _$AppDatabase {
     required int userId,
     required DateTime startDate,
     required DateTime endDate,
-  }) =>
-      (select(workouts)
-            ..where((w) =>
-                w.userId.equals(userId) &
-                w.createdAt.isBetweenValues(startDate, endDate)))
-          .get();
+  }) async {
+    print('🔍 DB getWorkoutsByDateRange: userId=$userId, from=$startDate to=$endDate');
+    final result = await (select(workouts)
+          ..where((w) =>
+              w.userId.equals(userId) &
+              w.createdAt.isBetweenValues(startDate, endDate)))
+        .get();
+    print('✅ DB getWorkoutsByDateRange: найдено ${result.length} тренировок');
+    for (final w in result) {
+      print('   - id=${w.workoutId}, completedAt=${w.completedAt}, createdAt=${w.createdAt}');
+    }
+    return result;
+  }
 
   /// Получить текущую (активную, незавершённую) тренировку для пользователя
   Future<WorkoutData?> getCurrentWorkout(int userId) async {
@@ -309,31 +344,39 @@ class AppDatabase extends _$AppDatabase {
     return (todayStart, todayEnd);
   }
 
-  /// Создать новую тренировку
-  /// volume будет автоматически рассчитана триггерами на основе добавленных подходов
+  /// Создать новую тренировку.
+  /// При создании достаточно указать `userId`. Необязательные поля: `notes`,
+  /// `createdAt`, `completedAt` — передавайте их только если нужно переопределить.
   Future<int> createWorkout({
     required int userId,
-    required int duration,
-    int? avgHeartRate,
     String? notes,
-    double? intensityAvg,
-    double? fatigueAvg,
+    DateTime? createdAt,
+    DateTime? completedAt,
   }) =>
       into(workouts).insert(
-        WorkoutsCompanion(
-          userId: Value(userId),
-          duration: Value(duration),
-          avgHeartRate: Value(avgHeartRate),
-          notes: Value(notes ?? ''),
-          volume: Value(0),
-          intensityAvg: Value(intensityAvg ?? 0),
-          fatigueAvg: Value(fatigueAvg ?? 0),
+        WorkoutsCompanion.insert(
+          userId: userId,
+          notes: notes != null ? Value(notes) : const Value.absent(),
+          createdAt: createdAt != null ? Value(createdAt) : const Value.absent(),
+          completedAt: completedAt != null ? Value(completedAt) : const Value.absent(),
         ),
       );
 
-  /// Обновить тренировку
-  Future<bool> updateWorkout(WorkoutData workout) =>
-      update(workouts).replace(workout);
+  /// Обновить тренировку.
+  /// Обновляет только поля `notes`, `createdAt`, `completedAt`.
+  /// Возвращает `true`, если обновление прошло успешно, `false` если тренировка не изменилась.
+  Future<bool> updateWorkout(WorkoutData workout) async {
+    final rowsAffected = await (update(workouts)
+          ..where((w) => w.workoutId.equals(workout.workoutId)))
+        .write(
+      WorkoutsCompanion(
+        notes: Value(workout.notes),
+        createdAt: Value(workout.createdAt),
+        completedAt: Value(workout.completedAt),
+      ),
+    );
+    return rowsAffected > 0;
+  }
 
   /// Удалить тренировку
   Future<int> deleteWorkout(int workoutId) =>
@@ -357,22 +400,16 @@ class AppDatabase extends _$AppDatabase {
           .watch();
 
   /// Создать связь упражнения с тренировкой
-  /// volume будет автоматически рассчитана триггерами на основе добавленных подходов
   Future<int> addExerciseToWorkout({
     required int workoutId,
     required int exerciseId,
-    double? intensityAvg,
-    double? fatigueAvg,
     String? notes,
   }) =>
       into(workoutExercises).insert(
-        WorkoutExercisesCompanion(
-          workoutId: Value(workoutId),
-          exerciseId: Value(exerciseId),
-          volume: Value(0),
-          intensityAvg: Value(intensityAvg ?? 0),
-          fatigueAvg: Value(fatigueAvg ?? 0),
-          notes: Value(notes ?? ''),
+        WorkoutExercisesCompanion.insert(
+          workoutId: workoutId,
+          exerciseId: exerciseId,
+          notes: notes != null ? Value(notes) : const Value.absent(),
         ),
       );
 
@@ -400,23 +437,39 @@ class AppDatabase extends _$AppDatabase {
   /// Добавить подход
   Future<int> addSet({
     required int workoutExerciseId,
-    required double weight,
-    required int reps,
+    double? weight,
+    int? reps,
     int? restTime,
     String? notes,
-  }) =>
-      into(sets).insert(
-        SetsCompanion(
-          workoutExerciseId: Value(workoutExerciseId),
-          weight: Value(weight),
-          reps: Value(reps),
-          restTime: Value(restTime ?? 60),
-          notes: Value(notes ?? ''),
-        ),
-      );
+  }) {
+    final double? volume = (weight != null && reps != null) ? weight * reps : null;
+    return into(sets).insert(
+      SetsCompanion(
+        workoutExerciseId: Value(workoutExerciseId),
+        weight: weight != null ? Value(weight) : const Value.absent(),
+        reps: reps != null ? Value(reps) : const Value.absent(),
+        volume: volume != null ? Value(volume) : const Value.absent(),
+        restTime: Value(restTime ?? 60),
+        notes: Value(notes ?? ''),
+      ),
+    );
+  }
 
   /// Обновить подход
-  Future<bool> updateSet(SetData set) => update(sets).replace(set);
+  Future<bool> updateSet(SetData set) async {
+    final double computedVolume = set.weight * set.reps;
+    final rowsAffected = await (update(sets)..where((s) => s.setId.equals(set.setId)))
+      .write(
+        SetsCompanion(
+          weight: Value(set.weight),
+          reps: Value(set.reps),
+          volume: Value(computedVolume),
+          restTime: Value(set.restTime),
+          notes: Value(set.notes),
+        ),
+      );
+    return rowsAffected > 0;
+  }
 
   /// Удалить подход
   Future<int> deleteSet(int setId) =>
@@ -426,7 +479,7 @@ class AppDatabase extends _$AppDatabase {
   // COMPLEX QUERIES (JOIN'ы и аналитика)
   // ──────────────────────────────────────────────────────────────────
 
-  /// Получить полную информацию о тренировке одним JOIN запросом
+  /// Получить полную информацию о тренировке одним JOIN запросом.
   /// Значительно быстрее, чем множественные отдельные запросы
   Future<Map<String, dynamic>> getCompleteWorkout(int workoutId) async {
     final query = select(workouts).join([
@@ -541,31 +594,33 @@ class AppDatabase extends _$AppDatabase {
   // ──────────────────────────────────────────────────────────────────
 
   /// Создать тренировку с упражнениями и подходами в одной транзакции
-  /// 
-  /// Если произойдет ошибка на любом этапе, все изменения откатятся
+  ///
+  /// Если произойдет ошибка на любом этапе, все изменения откатятся.
+  /// Длительность и вычисляемые метрики рассчитываются триггерами в БД,
+  /// поэтому при создании не нужно передавать `duration`, `intensityAvg` или
+  /// `fatigueAvg`.
+  ///
   /// Параметры:
-  /// - [userId]: ID пользователя
-  /// - [duration]: длительность в минутах
+  /// - [userId]: ID пользователя (обязательно)
   /// - [exercises]: список упражнений с подходами
   ///   Формат: [{'exerciseId': int, 'sets': [{'weight': double, 'reps': int}]}]
-  /// 
+  /// - [notes], [createdAt], [completedAt] — необязательны
+  ///
   /// Возвращает: ID созданной тренировки
   Future<int> createWorkoutWithExercisesTransaction({
     required int userId,
-    required int duration,
     required List<Map<String, dynamic>> exercises,
     String? notes,
-    double? intensityAvg,
-    double? fatigueAvg,
+    DateTime? createdAt,
+    DateTime? completedAt,
   }) async {
     return transaction(() async {
       // Шаг 1: Создаём тренировку (volume будет рассчитана триггерами)
       final workoutId = await createWorkout(
         userId: userId,
-        duration: duration,
         notes: notes,
-        intensityAvg: intensityAvg,
-        fatigueAvg: fatigueAvg,
+        createdAt: createdAt,
+        completedAt: completedAt,
       );
 
       // Шаг 2: Добавляем упражнения и подходы
@@ -573,12 +628,10 @@ class AppDatabase extends _$AppDatabase {
         final exerciseId = exercise['exerciseId'] as int;
         final sets = exercise['sets'] as List<Map<String, dynamic>>?;
 
-        // Добавляем упражнение к тренировке (volume будет рассчитана триггерами)
+        // Добавляем упражнение к тренировке (volume/intensity/fatigue рассчитываются триггерами)
         final weId = await addExerciseToWorkout(
           workoutId: workoutId,
           exerciseId: exerciseId,
-          intensityAvg: exercise['intensityAvg'] as double?,
-          fatigueAvg: exercise['fatigueAvg'] as double?,
           notes: exercise['notes'] as String?,
         );
 

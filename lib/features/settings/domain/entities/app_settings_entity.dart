@@ -9,7 +9,7 @@ class AppSettingsEntity {
     required this.themeMode,
   });
 
-  /// Режим темы (светлая, тёмная или системная)
+  /// Режим темы (светлая, тёмная)
   final ThemeMode themeMode;
 
   /// Создать копию с изменёнными полями
