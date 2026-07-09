@@ -16,8 +16,8 @@ final selectedMonthProvider = StateProvider<DateTime>((ref) {
 /// Группирует тренировки по датам
 final workoutsByMonthProvider =
     FutureProvider<Map<DateTime, List<WorkoutEntity>>>((ref) async {
-  final userUseCases = ref.watch(userUseCasesProvider);
-  final userId = (await userUseCases.getCurrentUser())?.userId;
+  final getCurrentUserUseCase = ref.watch(getCurrentUserUseCaseProvider);
+  final userId = (await getCurrentUserUseCase())?.userId;
   final selectedMonth = ref.watch(selectedMonthProvider);
   final getCompletedWorkoutsUseCase =
       ref.watch(getCompletedWorkoutsUseCaseProvider);

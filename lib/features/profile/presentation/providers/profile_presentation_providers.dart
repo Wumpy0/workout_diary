@@ -5,6 +5,6 @@ import '../../domain/providers/profile_domain_providers.dart';
 
 /// Текущий пользователь
 final currentUserProvider = FutureProvider<UserEntity?>((ref) async {
-  final userUseCases = ref.watch(userUseCasesProvider);
-  return userUseCases.getCurrentUser();
+  final getCurrentUserUseCase = ref.watch(getCurrentUserUseCaseProvider);
+  return getCurrentUserUseCase();
 });

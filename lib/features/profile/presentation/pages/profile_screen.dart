@@ -166,7 +166,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   ) async {
     try {
       
-      final userUsecasesProvider = ref.read(userUseCasesProvider);
+      final updateUserProfileUseCase = ref.read(updateUserProfileUseCaseProvider);
       UserEntity updatedUser = user;
 
       switch (field) {
@@ -184,7 +184,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           break;
       }
 
-      await userUsecasesProvider.updateUserProfile(updatedUser: updatedUser);
+      await updateUserProfileUseCase(updatedUser: updatedUser);
       ref.invalidate(currentUserProvider);
 
       if (mounted) {
@@ -310,8 +310,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     try {
-      final userUseCases = ref.read(userUseCasesProvider);
-      await userUseCases.createUserProfile(name: name);
+      final createUserProfileUseCase = ref.read(createUserProfileUseCaseProvider);
+      await createUserProfileUseCase(name: name);
 
       if (mounted) {
         Navigator.pop(context);
