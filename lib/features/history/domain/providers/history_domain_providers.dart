@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/provider/history_data_provider.dart';
-import '../usecases/history_usecases.dart';
+import '../usecases/history_use_cases.dart';
 
 final getCompletedWorkoutsUseCaseProvider =
     Provider<GetCompletedWorkoutsUseCase>((ref) {

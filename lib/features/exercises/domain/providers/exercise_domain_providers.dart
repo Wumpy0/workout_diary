@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/exercise_data_providers.dart';
-import '../usecases/exercise_usecases.dart';
+import '../usecases/exercise_use_cases.dart';
 
 final getAllExercisesUseCaseProvider = Provider<GetAllExercisesUseCase>((ref) {
   final exerciseRepo = ref.watch(exerciseRepositoryProvider);

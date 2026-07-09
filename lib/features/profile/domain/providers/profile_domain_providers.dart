@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/profile_data_providers.dart';
-import '../usecases/user_usecases.dart';
+import '../usecases/user_use_cases.dart';
 
 final getCurrentUserUseCaseProvider = Provider<GetCurrentUserUseCase>((ref) {
   final userRepo = ref.watch(userRepositoryProvider);
