@@ -48,7 +48,7 @@ class WorkoutExerciseRepositoryImpl implements WorkoutExerciseRepository {
         intensityAvg: data.intensityAvg,
         fatigueAvg: data.fatigueAvg,
         notes: data.notes,
-        createdAt: data.createdAt,
+        order: data.order,
         sets: null
       );
 }

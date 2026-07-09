@@ -52,7 +52,7 @@ class SetRepositoryImpl implements SetRepository {
     volume: data.volume,
     restTime: data.restTime,
     notes: data.notes,
-    createdAt: data.createdAt,
+    order: data.order,
   );
 
   /// Преобразовать SetEntity в SetData для БД
@@ -64,6 +64,6 @@ class SetRepositoryImpl implements SetRepository {
     volume: entity.volume,
     restTime: entity.restTime,
     notes: entity.notes,
-    createdAt: entity.createdAt,
+    order: entity.order,
   );
 }
