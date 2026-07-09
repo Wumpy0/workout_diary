@@ -1,5 +1,5 @@
 import '../entities/exercise_entity.dart';
-import '../exceptions/exercise_exception.dart';
+import 'exercise_exception.dart';
 import '../repositories/exercise_repository.dart';
 
 class GetExercisesByMuscleGroupUseCase {

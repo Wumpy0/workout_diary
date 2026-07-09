@@ -1,4 +1,4 @@
-import '../exceptions/exercise_exception.dart';
+import 'exercise_exception.dart';
 import '../repositories/exercise_repository.dart';
 
 class CreateExerciseUseCase {
