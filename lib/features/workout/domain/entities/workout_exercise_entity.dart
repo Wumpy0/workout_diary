@@ -16,8 +16,7 @@ class WorkoutExerciseEntity {
   final double intensityAvg;
   final double fatigueAvg;
   final String? notes;
-  final DateTime createdAt;
-
+  final int order;
   /// Все подходы этого упражнения в тренировке (опционально)
   final List<SetEntity>? sets;
 
@@ -29,7 +28,7 @@ class WorkoutExerciseEntity {
     required this.intensityAvg,
     required this.fatigueAvg,
     this.notes,
-    required this.createdAt,
+    required this.order,
     required this.sets,
   });
 
@@ -49,7 +48,7 @@ class WorkoutExerciseEntity {
     int? workoutId,
     int? exerciseId,
     String? notes,
-    DateTime? createdAt,
+    int? order,
     List<SetEntity>? sets,
   }) =>
       WorkoutExerciseEntity(
@@ -60,7 +59,7 @@ class WorkoutExerciseEntity {
         intensityAvg: intensityAvg,
         fatigueAvg: fatigueAvg,
         notes: notes ?? this.notes,
-        createdAt: createdAt ?? this.createdAt,
+        order: order ?? this.order,
         sets: sets ?? this.sets,
       );
 

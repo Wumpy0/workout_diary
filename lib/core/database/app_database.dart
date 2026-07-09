@@ -74,6 +74,12 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_sets_workoutExerciseId ON sets(workout_exercise_id)',
     );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_sets_workoutExercise_order ON sets(workout_exercise_id, "order") WHERE "order" > 0',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_workout_exercises_workout_order ON workout_exercises(workout_id, "order") WHERE "order" > 0',
+    );
 
     // Триггер 1: При вставке нового подхода обновляем volume в workout_exercises
     await customStatement('''
@@ -182,6 +188,104 @@ class AppDatabase extends _$AppDatabase {
         UPDATE workouts
         SET duration = MAX(0, CAST((julianday(NEW.completed_at) - julianday(NEW.created_at)) * 24 * 60 AS INTEGER))
         WHERE workout_id = NEW.workout_id AND duration = 0;
+      END
+    ''');
+
+    // Триггер 8: При вставке нового упражнения в тренировку автоматически назначаем порядок
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS assign_workout_exercise_order_on_insert
+      AFTER INSERT ON workout_exercises
+      FOR EACH ROW
+      WHEN NEW."order" IS NULL OR NEW."order" <= 0
+      BEGIN
+        UPDATE workout_exercises
+        SET "order" = (
+          COALESCE((SELECT MAX("order") FROM workout_exercises WHERE workout_id = NEW.workout_id), 0) + 1
+        )
+        WHERE workout_exercise_id = NEW.workout_exercise_id;
+      END
+    ''');
+
+    // Триггер 9: При вставке нового подхода автоматически назначаем порядок внутри упражнения
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS assign_set_order_on_insert
+      AFTER INSERT ON sets
+      FOR EACH ROW
+      WHEN NEW."order" IS NULL OR NEW."order" <= 0
+      BEGIN
+        UPDATE sets
+        SET "order" = (
+          COALESCE((SELECT MAX("order") FROM sets WHERE workout_exercise_id = NEW.workout_exercise_id), 0) + 1
+        )
+        WHERE set_id = NEW.set_id;
+      END
+    ''');
+
+    // Триггер 10: При удалении упражнения/сета пересчитываем порядок плотным образом
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS rebuild_workout_exercise_order_on_delete
+      AFTER DELETE ON workout_exercises
+      FOR EACH ROW
+      BEGIN
+        UPDATE workout_exercises
+        SET "order" = (
+          SELECT rn
+          FROM (
+            SELECT workout_exercise_id, ROW_NUMBER() OVER (ORDER BY "order", workout_exercise_id) AS rn
+            FROM workout_exercises
+            WHERE workout_id = OLD.workout_id
+          ) AS ranked
+          WHERE ranked.workout_exercise_id = workout_exercises.workout_exercise_id
+        )
+        WHERE workout_id = OLD.workout_id;
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS rebuild_set_order_on_delete
+      AFTER DELETE ON sets
+      FOR EACH ROW
+      BEGIN
+        UPDATE sets
+        SET "order" = (
+          SELECT rn
+          FROM (
+            SELECT set_id, ROW_NUMBER() OVER (ORDER BY "order", set_id) AS rn
+            FROM sets
+            WHERE workout_exercise_id = OLD.workout_exercise_id
+          ) AS ranked
+          WHERE ranked.set_id = sets.set_id
+        )
+        WHERE workout_exercise_id = OLD.workout_exercise_id;
+      END
+    ''');
+
+    // Триггер 11: При вставке элемента в середину сдвигаем последующие элементы вправо
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS shift_workout_exercise_order_on_insert
+      AFTER INSERT ON workout_exercises
+      FOR EACH ROW
+      WHEN NEW."order" IS NOT NULL AND NEW."order" > 0
+      BEGIN
+        UPDATE workout_exercises
+        SET "order" = "order" + 1
+        WHERE workout_id = NEW.workout_id
+          AND workout_exercise_id <> NEW.workout_exercise_id
+          AND "order" >= NEW."order";
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS shift_set_order_on_insert
+      AFTER INSERT ON sets
+      FOR EACH ROW
+      WHEN NEW."order" IS NOT NULL AND NEW."order" > 0
+      BEGIN
+        UPDATE sets
+        SET "order" = "order" + 1
+        WHERE workout_exercise_id = NEW.workout_exercise_id
+          AND set_id <> NEW.set_id
+          AND "order" >= NEW."order";
       END
     ''');
   }
@@ -390,13 +494,21 @@ class AppDatabase extends _$AppDatabase {
   /// Получить все упражнения в тренировке
   Future<List<WorkoutExerciseData>> getExercisesInWorkout(int workoutId) =>
       (select(workoutExercises)
-            ..where((we) => we.workoutId.equals(workoutId)))
+            ..where((we) => we.workoutId.equals(workoutId))
+            ..orderBy([
+              (we) => OrderingTerm(expression: we.order, mode: OrderingMode.asc),
+              (we) => OrderingTerm(expression: we.workoutExerciseId, mode: OrderingMode.asc),
+            ]))
           .get();
 
   /// Получить все упражнения в тренировке (Stream)
   Stream<List<WorkoutExerciseData>> watchExercisesInWorkout(int workoutId) =>
       (select(workoutExercises)
-            ..where((we) => we.workoutId.equals(workoutId)))
+            ..where((we) => we.workoutId.equals(workoutId))
+            ..orderBy([
+              (we) => OrderingTerm(expression: we.order, mode: OrderingMode.asc),
+              (we) => OrderingTerm(expression: we.workoutExerciseId, mode: OrderingMode.asc),
+            ]))
           .watch();
 
   /// Создать связь упражнения с тренировкой
@@ -425,13 +537,22 @@ class AppDatabase extends _$AppDatabase {
 
   /// Получить все подходы упражнения
   Future<List<SetData>> getSetsForExercise(int workoutExerciseId) =>
-      (select(sets)..where((s) => s.workoutExerciseId.equals(workoutExerciseId)))
+      (select(sets)
+            ..where((s) => s.workoutExerciseId.equals(workoutExerciseId))
+            ..orderBy([
+              (s) => OrderingTerm(expression: s.order, mode: OrderingMode.asc),
+              (s) => OrderingTerm(expression: s.setId, mode: OrderingMode.asc),
+            ]))
           .get();
 
   /// Получить все подходы упражнения (Stream)
   Stream<List<SetData>> watchSetsForExercise(int workoutExerciseId) =>
       (select(sets)
-            ..where((s) => s.workoutExerciseId.equals(workoutExerciseId)))
+            ..where((s) => s.workoutExerciseId.equals(workoutExerciseId))
+            ..orderBy([
+              (s) => OrderingTerm(expression: s.order, mode: OrderingMode.asc),
+              (s) => OrderingTerm(expression: s.setId, mode: OrderingMode.asc),
+            ]))
           .watch();
 
   /// Добавить подход
@@ -493,7 +614,10 @@ class AppDatabase extends _$AppDatabase {
       ),
     ])
       ..where(workouts.workoutId.equals(workoutId))
-      ..orderBy([OrderingTerm(expression: workoutExercises.workoutExerciseId)]);
+      ..orderBy([
+        OrderingTerm(expression: workoutExercises.order, mode: OrderingMode.asc),
+        OrderingTerm(expression: workoutExercises.workoutExerciseId, mode: OrderingMode.asc),
+      ]);
 
     final rows = await query.get();
     if (rows.isEmpty) return {};

@@ -11,9 +11,7 @@ class WorkoutEntity {
   final double fatigueAvg;
   final DateTime createdAt;
   final DateTime? completedAt;
-
-  /// Необязательное поле — список упражнений в тренировке.
-  /// Можно не заполнять для лёгких операций (оптимизация).
+  /// Cписок упражнений в тренировке (опционально
   final List<WorkoutExerciseEntity>? workoutExercises;
 
   const WorkoutEntity({

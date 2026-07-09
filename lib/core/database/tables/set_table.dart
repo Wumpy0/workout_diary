@@ -29,6 +29,6 @@ class Sets extends Table {
   /// Примечание (RIR - reps in reserve, самочувствие и т.д.)
   TextColumn get notes => text().withDefault(const Constant(''))();
 
-  /// Дата создания
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  /// Порядковый номер
+  IntColumn get order => integer().withDefault(const Constant(0))();
 }

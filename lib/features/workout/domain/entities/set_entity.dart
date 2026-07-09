@@ -9,7 +9,7 @@ class SetEntity {
   final double volume;
   final int restTime;
   final String notes;
-  final DateTime createdAt;
+  final int order;
 
   const SetEntity({
     required this.setId,
@@ -19,7 +19,7 @@ class SetEntity {
     this.volume = 0,
     this.restTime = 60,
     this.notes = '',
-    required this.createdAt,
+    required this.order,
   });
 
   /// Копировать с изменениями
@@ -31,7 +31,7 @@ class SetEntity {
     double? volume,
     int? restTime,
     String? notes,
-    DateTime? createdAt,
+    int? order,
   }) =>
     SetEntity(
       setId: setId ?? this.setId,
@@ -41,7 +41,7 @@ class SetEntity {
       volume: volume ?? this.volume,
       restTime: restTime ?? this.restTime,
       notes: notes ?? this.notes,
-      createdAt: createdAt ?? this.createdAt,
+      order: order ?? this.order,
     );
 
   @override
