@@ -6,15 +6,14 @@ import '../../domain/providers/exercise_domain_providers.dart';
 /// Stream всех упражнений (реактивно обновляется при изменении БД)
 /// Presentation слой: для UI
 final exercisesStreamProvider = StreamProvider<List<ExerciseEntity>>((ref) {
-  final exerciseUseCases = ref.watch(exerciseUseCasesProvider);
-  return exerciseUseCases.watchAllExercisesForUI();
+  final watchAllExercisesUseCase = ref.watch(watchAllExercisesUseCaseProvider);
+  return watchAllExercisesUseCase();
 });
 
 /// Future загрузка упражнения по ID (с кэшированием)
 /// Presentation слой: для UI
-final getExerciseByIdProvider = FutureProvider
-    .autoDispose
+final getExerciseByIdProvider = FutureProvider.autoDispose
     .family<ExerciseEntity?, int>((ref, exerciseId) async {
-  final exerciseUseCases = ref.watch(exerciseUseCasesProvider);
-  return exerciseUseCases.getExerciseById(exerciseId);
+  final getExerciseByIdUseCase = ref.watch(getExerciseByIdUseCaseProvider);
+  return getExerciseByIdUseCase(exerciseId);
 });

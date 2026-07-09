@@ -49,8 +49,7 @@ class _AddWorkoutContent extends ConsumerStatefulWidget {
   const _AddWorkoutContent({required this.currentWorkout});
 
   @override
-  ConsumerState<_AddWorkoutContent> createState() =>
-      _AddWorkoutContentState();
+  ConsumerState<_AddWorkoutContent> createState() => _AddWorkoutContentState();
 }
 
 class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
@@ -145,8 +144,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     }
 
     try {
-      final exerciseUseCases = ref.read(exerciseUseCasesProvider);
-      final exercise = await exerciseUseCases.getExerciseById(
+      final getExerciseByIdUseCase = ref.read(getExerciseByIdUseCaseProvider);
+      final exercise = await getExerciseByIdUseCase(
         workoutExercise.exerciseId,
       );
 
@@ -284,7 +283,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       itemCount: _workoutExercises.length,
       itemBuilder: (context, index) {
         final item = _workoutExercises[index];
-        final exerciseAsync = ref.watch(getExerciseByIdProvider(item.exerciseId));
+        final exerciseAsync =
+            ref.watch(getExerciseByIdProvider(item.exerciseId));
 
         return exerciseAsync.when(
           data: (exercise) {
@@ -352,9 +352,11 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryIndigo,
-                padding: const EdgeInsets.symmetric(vertical: AppConstants.padding10),
+                padding: const EdgeInsets.symmetric(
+                    vertical: AppConstants.padding10),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
+                  borderRadius:
+                      BorderRadius.circular(AppConstants.borderRadiusSmall),
                 ),
               ),
               child: const Row(
@@ -364,7 +366,9 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
                   SizedBox(width: AppConstants.paddingSmall),
                   Text(
                     'Добавить упражнение',
-                    style: TextStyle(color: Colors.white, fontSize: AppConstants.fontSizeMedium),
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: AppConstants.fontSizeMedium),
                   ),
                 ],
               ),

@@ -22,9 +22,9 @@ class SelectExerciseScreen extends ConsumerWidget {
 
     if (exerciseData != null && context.mounted) {
       try {
-        final exerciseUseCases = ref.read(exerciseUseCasesProvider);
-        
-        await exerciseUseCases.createNewExercise(
+        final createExerciseUseCase = ref.read(createExerciseUseCaseProvider);
+
+        await createExerciseUseCase(
           name: exerciseData['name'] as String,
           muscleGroup: exerciseData['muscleGroup'] as String,
           type: exerciseData['type'] as String,
@@ -228,12 +228,10 @@ class _ExerciseListItem extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${exercise.muscleGroup} • ${exercise.type}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: AppColors.tertiaryText,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.tertiaryText,
+                                  ),
                         ),
                       ],
                     ),
