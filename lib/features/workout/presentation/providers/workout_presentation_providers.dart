@@ -7,14 +7,14 @@ import '../../../profile/domain/providers/profile_domain_providers.dart';
 /// Stream тренировок текущего пользователя (реактивно обновляется)
 final userWorkoutsStreamProvider = StreamProvider<List<WorkoutEntity>>((ref) {
   final userIdAsync = ref.watch(userIdProvider);
-  
+
   return userIdAsync.when(
     loading: () => Stream.value([]),
     error: (err, stack) => Stream.value([]),
     data: (userId) {
       if (userId == null) return Stream.value([]);
-      final workoutUseCases = ref.watch(workoutUseCasesProvider);
-      return workoutUseCases.watchUserWorkouts(userId);
+      final watchUserWorkoutsUseCase = ref.watch(watchUserWorkoutsUseCaseProvider);
+      return watchUserWorkoutsUseCase(userId);
     },
   );
 });
@@ -22,22 +22,21 @@ final userWorkoutsStreamProvider = StreamProvider<List<WorkoutEntity>>((ref) {
 /// Текущая активная тренировка (если есть)
 final currentWorkoutProvider = FutureProvider<WorkoutEntity?>((ref) async {
   final userId = await ref.watch(userIdProvider.future);
-  final workoutUseCases = ref.watch(workoutUseCasesProvider);
-  return workoutUseCases.getActiveWorkout(userId);
+  final getActiveWorkoutUseCase = ref.watch(getActiveWorkoutUseCaseProvider);
+  return getActiveWorkoutUseCase(userId);
 });
 
 /// Future загрузка конкретной тренировки по ID
 final getWorkoutByIdProvider = FutureProvider
     .autoDispose
     .family<WorkoutEntity?, int>((ref, workoutId) async {
-  final workoutUseCases = ref.watch(workoutUseCasesProvider);
-  // Получаем полные данные через use cases
-  return workoutUseCases.getWorkoutById(workoutId);
+  final getWorkoutByIdUseCase = ref.watch(getWorkoutByIdUseCaseProvider);
+  return getWorkoutByIdUseCase(workoutId);
 });
 
 /// Проверка наличия текущей активной тренировки
 final hasOngoingWorkoutProvider = FutureProvider<bool>((ref) async {
   final userId = await ref.watch(userIdProvider.future);
-  final workoutUseCases = ref.watch(workoutUseCasesProvider);
-  return workoutUseCases.hasActiveWorkout(userId);
+  final hasActiveWorkoutUseCase = ref.watch(hasActiveWorkoutUseCaseProvider);
+  return hasActiveWorkoutUseCase(userId);
 });

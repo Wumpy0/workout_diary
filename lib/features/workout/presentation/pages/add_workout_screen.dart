@@ -67,8 +67,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     if (widget.currentWorkout == null) return;
 
     try {
-      final workoutUseCases = ref.read(workoutUseCasesProvider);
-      final workout = await workoutUseCases.getWorkoutWithDetails(
+      final getWorkoutWithDetailsUseCase = ref.read(getWorkoutWithDetailsUseCaseProvider);
+      final workout = await getWorkoutWithDetailsUseCase(
         widget.currentWorkout!.workoutId,
       );
 
@@ -186,8 +186,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     }
 
     try {
-      final workoutUseCases = ref.read(workoutUseCasesProvider);
-      await workoutUseCases.completeWorkout(widget.currentWorkout!.workoutId);
+      final completeWorkoutUseCase = ref.read(completeWorkoutUseCaseProvider);
+      await completeWorkoutUseCase(widget.currentWorkout!.workoutId);
 
       if (mounted) {
         setState(() => _workoutExercises = []);

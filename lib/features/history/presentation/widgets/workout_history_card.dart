@@ -153,10 +153,10 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
 
   Widget _buildExercisesList(BuildContext context, WorkoutEntity workout) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final workoutUseCases = ref.watch(workoutUseCasesProvider);
+    final getWorkoutByIdUseCase = ref.watch(getWorkoutByIdUseCaseProvider);
 
     return FutureBuilder(
-      future: workoutUseCases.getWorkoutById(workout.workoutId),
+      future: getWorkoutByIdUseCase(workout.workoutId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
