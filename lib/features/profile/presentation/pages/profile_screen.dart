@@ -6,7 +6,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/providers/profile_domain_providers.dart';
 import '../providers/profile_presentation_providers.dart';
-import '../../../settings/presentation/pages/settings_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -113,40 +112,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                     ],
-                  ),
-                ),
-                // ⚙️ Settings button in top-right corner
-                Positioned(
-                  top: AppConstants.paddingLarge,
-                  right: AppConstants.paddingLarge,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
-                          blurRadius: AppConstants.shadowBlurRadius,
-                          offset: AppConstants.shadowOffset,
-                        ),
-                      ],
-                    ),
-                    child: IconButton(
-                      icon: const Icon(
-                        Icons.settings_outlined,
-                        color: Colors.white,
-                      ),
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => const Dialog(
-                            insetPadding: EdgeInsets.all(0),
-                            shape: RoundedRectangleBorder(),
-                            child: SettingsScreen(),
-                          ),
-                        );
-                      },
-                    ),
                   ),
                 ),
               ],

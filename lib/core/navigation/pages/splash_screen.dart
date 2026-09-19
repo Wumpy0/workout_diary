@@ -11,32 +11,25 @@ class SplashScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final initAsync = ref.watch(appInitializationProvider);
     final hasOngoingAsync = ref.watch(hasOngoingWorkoutProvider);
 
-    return initAsync.when(
+    return hasOngoingAsync.when(
       loading: () => _buildLoadingScreen(),
       error: (err, stack) => _buildErrorScreen(err.toString()),
-      data: (_) {
-        return hasOngoingAsync.when(
-          loading: () => _buildLoadingScreen(),
-          error: (err, stack) => _buildErrorScreen(err.toString()),
-          data: (hasOngoing) {
-            Future.microtask(() {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => BottomNavigationScreen(
-                    initialIndex: hasOngoing ? 1 : 0,
-                  ),
-                  maintainState: false,
-                ),
-              );
-            });
+      data: (hasOngoing) {
+        Future.microtask(() {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => BottomNavigationScreen(
+                initialIndex: hasOngoing ? 1 : 0,
+              ),
+              maintainState: false,
+            ),
+          );
+        });
 
-            return _buildLoadingScreen();
-          },
-        );
+        return _buildLoadingScreen();
       },
     );
   }
