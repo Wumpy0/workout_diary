@@ -21,15 +21,6 @@ final getWorkoutWithDetailsUseCaseProvider =
   );
 });
 
-final startNewWorkoutUseCaseProvider = Provider<StartNewWorkoutUseCase>((ref) {
-  final workoutRepo = ref.watch(workoutRepositoryProvider);
-  final getActiveWorkoutUseCase = ref.watch(getActiveWorkoutUseCaseProvider);
-  return StartNewWorkoutUseCase(
-    workoutRepository: workoutRepo,
-    getActiveWorkoutUseCase: getActiveWorkoutUseCase,
-  );
-});
-
 final completeWorkoutUseCaseProvider = Provider<CompleteWorkoutUseCase>((ref) {
   final workoutRepo = ref.watch(workoutRepositoryProvider);
   final workoutExerciseRepo = ref.watch(workoutExerciseRepositoryProvider);
@@ -51,23 +42,8 @@ final hasActiveWorkoutUseCaseProvider = Provider<HasActiveWorkoutUseCase>((ref) 
   );
 });
 
-final getUserWorkoutsUseCaseProvider = Provider<GetUserWorkoutsUseCase>((ref) {
-  final workoutRepo = ref.watch(workoutRepositoryProvider);
-  return GetUserWorkoutsUseCase(workoutRepository: workoutRepo);
-});
-
 final watchUserWorkoutsUseCaseProvider =
     Provider<WatchUserWorkoutsUseCase>((ref) {
   final workoutRepo = ref.watch(workoutRepositoryProvider);
   return WatchUserWorkoutsUseCase(workoutRepository: workoutRepo);
-});
-
-final deleteWorkoutUseCaseProvider = Provider<DeleteWorkoutUseCase>((ref) {
-  final workoutRepo = ref.watch(workoutRepositoryProvider);
-  return DeleteWorkoutUseCase(workoutRepository: workoutRepo);
-});
-
-final addNoteToWorkoutUseCaseProvider = Provider<AddNoteToWorkoutUseCase>((ref) {
-  final workoutRepo = ref.watch(workoutRepositoryProvider);
-  return AddNoteToWorkoutUseCase(workoutRepository: workoutRepo);
 });

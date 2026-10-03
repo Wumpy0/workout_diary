@@ -9,7 +9,3 @@ final userRepositoryProvider = Provider<UserRepository>((ref) {
   final database = ref.watch(databaseProvider);
   return UserRepositoryImpl(database: database);
 });
-
-final userIdProvider = StateProvider<int>((ref) {
-  return 1; // Заглушка, позже можно интегрировать Firebase Auth
-});

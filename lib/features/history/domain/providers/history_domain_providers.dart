@@ -8,9 +8,3 @@ final getCompletedWorkoutsUseCaseProvider =
   final historyWorkoutRepository = ref.watch(historyWorkoutRepositoryProvider);
   return GetCompletedWorkoutsUseCase(historyWorkoutRepository);
 });
-
-final getWorkoutsByDateRangeUseCaseProvider =
-    Provider<GetWorkoutsByDateRangeUseCase>((ref) {
-  final historyWorkoutRepository = ref.watch(historyWorkoutRepositoryProvider);
-  return GetWorkoutsByDateRangeUseCase(historyWorkoutRepository);
-});
