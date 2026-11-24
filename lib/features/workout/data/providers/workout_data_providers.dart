@@ -4,11 +4,9 @@ import '../../../../core/providers/database_providers.dart';
 import '../../domain/repositories/workout_repository.dart';
 import '../../domain/repositories/workout_exercise_repository.dart';
 import '../../domain/repositories/set_repository.dart';
-import '../../../exercises/domain/repositories/exercise_repository.dart';
 import '../repositories/workout_repository_impl.dart';
 import '../repositories/workout_exercise_repository_impl.dart';
 import '../repositories/set_repository_impl.dart';
-import '../../../exercises/data/providers/exercise_data_providers.dart' as exerciseProviders;
 
 /// Provider для репозитория тренировок (Data слой)
 /// Создаёт экземпляр репозитория с зависимостью от БД
@@ -29,10 +27,4 @@ final workoutExerciseRepositoryProvider = Provider<WorkoutExerciseRepository>((r
 final setRepositoryProvider = Provider<SetRepository>((ref) {
   final database = ref.watch(databaseProvider);
   return SetRepositoryImpl(database: database);
-});
-
-/// Provider для репозитория упражнений (Data слой)
-/// Получает провайдер из exercises feature
-final exerciseRepositoryProvider = Provider<ExerciseRepository>((ref) {
-  return ref.watch(exerciseProviders.exerciseRepositoryProvider);
 });
