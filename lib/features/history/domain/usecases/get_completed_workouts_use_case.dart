@@ -8,13 +8,11 @@ class GetCompletedWorkoutsUseCase {
   final WorkoutRepository _workoutRepository;
 
   Future<List<WorkoutEntity>> call({
-    required int userId,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
     try {
       return await _workoutRepository.getCompletedWorkoutsByDateRange(
-        userId: userId,
         startDate: startDate,
         endDate: endDate,
       );

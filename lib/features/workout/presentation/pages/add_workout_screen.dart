@@ -10,7 +10,6 @@ import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../exercises/domain/providers/exercise_domain_providers.dart';
 import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
 import '../providers/workout_presentation_providers.dart';
-import '../../../profile/domain/providers/profile_domain_providers.dart';
 import '../../../../core/providers/database_providers.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/expandable_exercise_widget.dart';
@@ -91,10 +90,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     if (workoutId == 0) {
       try {
         final db = ref.read(databaseProvider);
-        final userId = ref.read(userIdProvider).requireValue;
-        workoutId = await db.createWorkout(
-          userId: userId,
-        );
+        workoutId = await db.createWorkout();
         ref.invalidate(currentWorkoutProvider);
       } catch (e) {
         _showErrorSnackBar('Ошибка при создании тренировки');

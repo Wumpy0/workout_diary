@@ -24,10 +24,10 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,16 +37,38 @@ class AppDatabase extends _$AppDatabase {
       await _seedExercises();
     },
     onUpgrade: (m, from, to) async {
-      // При обновлении версии схемы пересоздаём все таблицы
-      // Это необходимо, когда версия БД на диске не совпадает с текущей версией
-      await m.deleteTable('sets');
-      await m.deleteTable('workout_exercises');
-      await m.deleteTable('workouts');
-      await m.deleteTable('exercises');
-      await m.deleteTable('users');
-      await m.createAll();
-      await _createTriggers();
-      await _seedExercises();
+      if (from != 1 || to != 2) {
+        throw UnsupportedError('Unsupported schema upgrade: $from → $to');
+      }
+
+      // Сохраняем связанные упражнения и подходы при замене workouts.
+      await customStatement('PRAGMA foreign_keys = OFF');
+      await transaction(() async {
+        await customStatement("""
+          CREATE TEMP TABLE saved_profile AS
+          SELECT name, birth_date, gender, height, created_at, updated_at
+          FROM users ORDER BY created_at DESC, user_id DESC LIMIT 1
+        """);
+        const workoutColumns = 'workout_id, duration, notes, volume, '
+            'intensity_avg, fatigue_avg, created_at, completed_at';
+        await customStatement(
+          'CREATE TEMP TABLE saved_workouts AS SELECT $workoutColumns FROM workouts',
+        );
+        await m.deleteTable('workouts');
+        await m.deleteTable('users');
+        await m.createTable(users);
+        await m.createTable(workouts);
+        await customStatement("""
+          INSERT INTO users (name, birth_date, gender, height, created_at, updated_at)
+          SELECT name, birth_date, gender, height, created_at, updated_at FROM saved_profile
+        """);
+        await customStatement(
+          'INSERT INTO workouts ($workoutColumns) SELECT $workoutColumns FROM saved_workouts',
+        );
+        await customStatement('DROP TABLE saved_profile');
+        await customStatement('DROP TABLE saved_workouts');
+        await _createTriggers();
+      });
     },
   );
 
@@ -57,13 +79,7 @@ class AppDatabase extends _$AppDatabase {
     
     // Создаём индексы для оптимизации запросов
     await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_workouts_userId ON workouts(user_id)',
-    );
-    await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_workouts_createdAt ON workouts(created_at)',
-    );
-    await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_workouts_userId_createdAt ON workouts(user_id, created_at)',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_we_workoutId ON workout_exercises(workout_id)',
@@ -294,19 +310,7 @@ class AppDatabase extends _$AppDatabase {
   // USER QUERIES
   // ──────────────────────────────────────────────────────────────────
 
-  // Получить текущего пользователя
-  Future<UserData?> getCurrentUser() => (select(users)
-        ..orderBy([(u) => OrderingTerm(expression: u.createdAt, mode: OrderingMode.desc)])
-        ..limit(1))
-      .getSingleOrNull();
-
-  /// Получить пользователя по ID
-  Future<UserData?> getUserById(int userId) =>
-      (select(users)..where((u) => u.userId.equals(userId))).getSingleOrNull();
-
-  /// Получить всех пользователей (Stream для реактивности)
-  Stream<List<UserData>> watchAllUsers() =>
-      select(users).watch();
+  Future<UserData?> getCurrentUser() => select(users).getSingleOrNull();
 
   /// Создать нового пользователя
   Future<int> createUser({
@@ -326,23 +330,23 @@ class AppDatabase extends _$AppDatabase {
 
   /// Обновить пользователя
   /// Обновляет только изменяемые поля. createdAt не меняется.
-  Future<bool> updateUser(UserData user) async {
-    final rowsAffected = await (update(users)..where((u) => u.userId.equals(user.userId)))
-      .write(
-        UsersCompanion(
-          name: Value(user.name),
-          birthDate: Value(user.birthDate),
-          gender: Value(user.gender),
-          height: Value(user.height),
-          updatedAt: Value(user.updatedAt),
-        ),
-      );
+  Future<bool> updateUser({
+    required String name,
+    DateTime? birthDate,
+    String? gender,
+    double? height,
+  }) async {
+    final rowsAffected = await update(users).write(
+      UsersCompanion(
+        name: Value(name),
+        birthDate: Value(birthDate),
+        gender: Value(gender),
+        height: Value(height),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
     return rowsAffected > 0;
   }
-
-  /// Удалить пользователя
-  Future<int> deleteUser(int userId) =>
-      (delete(users)..where((u) => u.userId.equals(userId))).go();
 
   // ──────────────────────────────────────────────────────────────────
   // EXERCISE QUERIES
@@ -390,14 +394,10 @@ class AppDatabase extends _$AppDatabase {
   // ──────────────────────────────────────────────────────────────────
 
   /// Получить все тренировки пользователя
-  Future<List<WorkoutData>> getWorkoutsByUserId(int userId) =>
-      (select(workouts)..where((w) => w.userId.equals(userId)))
-          .get();
+  Future<List<WorkoutData>> getWorkouts() => select(workouts).get();
 
   /// Получить все тренировки пользователя (Stream)
-  Stream<List<WorkoutData>> watchWorkoutsByUserId(int userId) =>
-      (select(workouts)..where((w) => w.userId.equals(userId)))
-          .watch();
+  Stream<List<WorkoutData>> watchWorkouts() => select(workouts).watch();
 
   /// Получить тренировку по ID
   Future<WorkoutData?> getWorkoutById(int workoutId) =>
@@ -406,14 +406,12 @@ class AppDatabase extends _$AppDatabase {
 
   /// Получить тренировки за конкретный период
   Future<List<WorkoutData>> getWorkoutsByDateRange({
-    required int userId,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    print('🔍 DB getWorkoutsByDateRange: userId=$userId, from=$startDate to=$endDate');
+    print('🔍 DB getWorkoutsByDateRange: from=$startDate to=$endDate');
     final result = await (select(workouts)
           ..where((w) =>
-              w.userId.equals(userId) &
               w.createdAt.isBetweenValues(startDate, endDate)))
         .get();
     print('✅ DB getWorkoutsByDateRange: найдено ${result.length} тренировок');
@@ -423,43 +421,27 @@ class AppDatabase extends _$AppDatabase {
     return result;
   }
 
-  /// Получить текущую (активную, незавершённую) тренировку для пользователя
-  Future<WorkoutData?> getCurrentWorkout(int userId) async {
-    final (todayStart, todayEnd) = _getTodayDateRange();
-    final workouts = await getWorkoutsByDateRange(
-      userId: userId,
-      startDate: todayStart,
-      endDate: todayEnd,
-    );
-    
-    // Возвращаем первую незавершённую тренировку (completedAt = null)
-    try {
-      return workouts.firstWhere((w) => w.completedAt == null);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /// Получить начало и конец текущего дня
-  (DateTime, DateTime) _getTodayDateRange() {
-    final today = DateTime.now();
-    final todayStart = DateTime(today.year, today.month, today.day);
-    final todayEnd = DateTime(today.year, today.month, today.day, 23, 59, 59);
-    return (todayStart, todayEnd);
-  }
+  /// Последняя незавершённая тренировка.
+  Future<WorkoutData?> getCurrentWorkout() =>
+      (select(workouts)
+        ..where((w) => w.completedAt.isNull())
+        ..orderBy([
+          (w) => OrderingTerm.desc(w.createdAt),
+          (w) => OrderingTerm.desc(w.workoutId),
+        ])
+        ..limit(1))
+      .getSingleOrNull();
 
   /// Создать новую тренировку.
-  /// При создании достаточно указать `userId`. Необязательные поля: `notes`,
+  /// Необязательные поля: `notes`,
   /// `createdAt`, `completedAt` — передавайте их только если нужно переопределить.
   Future<int> createWorkout({
-    required int userId,
     String? notes,
     DateTime? createdAt,
     DateTime? completedAt,
   }) =>
       into(workouts).insert(
-        WorkoutsCompanion.insert(
-          userId: userId,
+        WorkoutsCompanion(
           notes: notes != null ? Value(notes) : const Value.absent(),
           createdAt: createdAt != null ? Value(createdAt) : const Value.absent(),
           completedAt: completedAt != null ? Value(completedAt) : const Value.absent(),
@@ -660,37 +642,31 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Получить пагинированные тренировки пользователя
-  Future<List<WorkoutData>> getWorkoutsByUserIdPaginated({
-    required int userId,
+  Future<List<WorkoutData>> getWorkoutsPaginated({
     int offset = 0,
     int limit = 20,
   }) =>
       (select(workouts)
-            ..where((w) => w.userId.equals(userId))
             ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
             ..limit(limit, offset: offset))
           .get();
 
   /// Stream пагинированных тренировок пользователя
-  Stream<List<WorkoutData>> watchWorkoutsByUserIdPaginated({
-    required int userId,
+  Stream<List<WorkoutData>> watchWorkoutsPaginated({
     int offset = 0,
     int limit = 20,
   }) =>
       (select(workouts)
-            ..where((w) => w.userId.equals(userId))
             ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
             ..limit(limit, offset: offset))
           .watch();
 
   /// Получить статистику за период
   Future<Map<String, dynamic>> getStatisticsForPeriod({
-    required int userId,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
     final workouts = await getWorkoutsByDateRange(
-      userId: userId,
       startDate: startDate,
       endDate: endDate,
     );
@@ -725,14 +701,12 @@ class AppDatabase extends _$AppDatabase {
   /// `fatigueAvg`.
   ///
   /// Параметры:
-  /// - [userId]: ID пользователя (обязательно)
   /// - [exercises]: список упражнений с подходами
   ///   Формат: [{'exerciseId': int, 'sets': [{'weight': double, 'reps': int}]}]
   /// - [notes], [createdAt], [completedAt] — необязательны
   ///
   /// Возвращает: ID созданной тренировки
   Future<int> createWorkoutWithExercisesTransaction({
-    required int userId,
     required List<Map<String, dynamic>> exercises,
     String? notes,
     DateTime? createdAt,
@@ -741,7 +715,6 @@ class AppDatabase extends _$AppDatabase {
     return transaction(() async {
       // Шаг 1: Создаём тренировку (volume будет рассчитана триггерами)
       final workoutId = await createWorkout(
-        userId: userId,
         notes: notes,
         createdAt: createdAt,
         completedAt: completedAt,

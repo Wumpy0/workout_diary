@@ -8,19 +8,9 @@ class GetActiveWorkoutUseCase {
   GetActiveWorkoutUseCase({required WorkoutRepository workoutRepository})
       : _workoutRepository = workoutRepository;
 
-  Future<WorkoutEntity?> call(int userId) async {
+  Future<WorkoutEntity?> call() async {
     try {
-      if (userId <= 0) {
-        throw WorkoutException('ID пользователя должен быть положительным');
-      }
-
-      final workouts = await _workoutRepository.getWorkoutsByUserId(userId);
-      return workouts
-          .cast<WorkoutEntity?>()
-          .firstWhere(
-            (w) => w != null && w.completedAt == null,
-            orElse: () => null,
-          );
+      return await _workoutRepository.getCurrentWorkout();
     } catch (e) {
       throw WorkoutException('Ошибка при получении активной тренировки: $e');
     }

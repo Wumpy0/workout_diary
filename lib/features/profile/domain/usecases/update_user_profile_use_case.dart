@@ -12,15 +12,8 @@ class UpdateUserProfileUseCase {
 
   Future<void> call({
     required UserEntity updatedUser,
-    int? userId,
   }) async {
     try {
-      userId ??= updatedUser.userId;
-
-      if (userId <= 0) {
-        throw UserException('ID пользователя должен быть положительным');
-      }
-
       _validator.validateUserData(updatedUser);
 
       await _repository.updateUser(updatedUser);

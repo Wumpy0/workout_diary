@@ -41,7 +41,6 @@ class CompleteWorkoutUseCase {
       developer.log('🔧 Сохраняем тренировку...');
       final completedWorkout = WorkoutEntity(
         workoutId: workout.workoutId,
-        userId: workout.userId,
         duration: workout.duration,
         notes: workout.notes,
         volume: 0,

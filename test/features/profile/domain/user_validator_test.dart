@@ -29,7 +29,6 @@ void main() {
 
     test('throws for empty user name', () {
       final user = UserEntity(
-        userId: 1,
         name: '',
         createdAt: DateTime.now(),
       );

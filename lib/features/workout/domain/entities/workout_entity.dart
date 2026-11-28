@@ -3,7 +3,6 @@ import 'workout_exercise_entity.dart';
 /// Сущность тренировки
 class WorkoutEntity {
   final int workoutId;
-  final int userId;
   final int duration;
   final String notes;
   final double volume;
@@ -16,7 +15,6 @@ class WorkoutEntity {
 
   const WorkoutEntity({
     required this.workoutId,
-    required this.userId,
     required this.duration,
     this.notes = '',
     required this.volume,
@@ -29,7 +27,6 @@ class WorkoutEntity {
 
   WorkoutEntity copyWith({
     int? workoutId,
-    int? userId,
     int? duration,
     String? notes,
     DateTime? createdAt,
@@ -38,7 +35,6 @@ class WorkoutEntity {
   }) =>
     WorkoutEntity(
       workoutId: workoutId ?? this.workoutId,
-      userId: userId ?? this.userId,
       duration: duration ?? this.duration,
       notes: notes ?? this.notes,
       volume: volume,
@@ -51,5 +47,5 @@ class WorkoutEntity {
 
   @override
   String toString() =>
-      'WorkoutEntity(id: $workoutId, user: $userId, duration: $duration min, exercises: ${workoutExercises?.length ?? 0})';
+      'WorkoutEntity(id: $workoutId, duration: $duration min, exercises: ${workoutExercises?.length ?? 0})';
 }

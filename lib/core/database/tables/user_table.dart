@@ -5,8 +5,14 @@ import 'package:drift/drift.dart';
 /// Содержит профильные данные пользователя.
 @DataClassName('UserData')
 class Users extends Table {
-  /// Уникальный идентификатор
-  IntColumn get userId => integer().autoIncrement()();
+  /// Постоянный ключ единственной записи профиля.
+  IntColumn get singleton => integer().withDefault(const Constant(1))();
+
+  @override
+  Set<Column> get primaryKey => {singleton};
+
+  @override
+  List<String> get customConstraints => ['CHECK (singleton = 1)'];
 
   /// Имя пользователя
   TextColumn get name => text()();

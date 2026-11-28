@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../../../workout/domain/entities/workout_entity.dart';
 import '../../domain/providers/history_domain_providers.dart';
-import '../../../profile/domain/providers/profile_domain_providers.dart';
 
 /// Provider для выбранного месяца в истории
 /// По умолчанию текущий месяц
@@ -16,18 +15,9 @@ final selectedMonthProvider = StateProvider<DateTime>((ref) {
 /// Группирует тренировки по датам
 final workoutsByMonthProvider =
     FutureProvider<Map<DateTime, List<WorkoutEntity>>>((ref) async {
-  final getCurrentUserUseCase = ref.watch(getCurrentUserUseCaseProvider);
-  final userId = (await getCurrentUserUseCase())?.userId;
   final selectedMonth = ref.watch(selectedMonthProvider);
   final getCompletedWorkoutsUseCase =
       ref.watch(getCompletedWorkoutsUseCaseProvider);
-
-  if (userId == null) {
-    print('📅 Provider: no user logged in, returning empty map');
-    return {};
-  }
-
-  print('📅 Provider: loading workouts for user=$userId, month=$selectedMonth');
 
   // Получаем дату начала месяца (00:00:00)
   final firstDay = DateTime(selectedMonth.year, selectedMonth.month, 1);
@@ -41,7 +31,6 @@ final workoutsByMonthProvider =
 
   // Загружаем тренировки за месяц
   final workouts = await getCompletedWorkoutsUseCase(
-    userId: userId,
     startDate: firstDay,
     endDate: lastDay,
   );

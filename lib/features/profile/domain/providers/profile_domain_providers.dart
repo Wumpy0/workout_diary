@@ -17,9 +17,3 @@ final updateUserProfileUseCaseProvider = Provider<UpdateUserProfileUseCase>((ref
   final userRepo = ref.watch(userRepositoryProvider);
   return UpdateUserProfileUseCase(userRepo);
 });
-
-final userIdProvider = FutureProvider<int>((ref) async {
-  final getCurrentUserUseCase = ref.watch(getCurrentUserUseCaseProvider);
-  final user = await getCurrentUserUseCase();
-  return user?.userId ?? -1;
-});

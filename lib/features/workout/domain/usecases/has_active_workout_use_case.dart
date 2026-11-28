@@ -8,9 +8,9 @@ class HasActiveWorkoutUseCase {
     required GetActiveWorkoutUseCase getActiveWorkoutUseCase,
   }) : _getActiveWorkoutUseCase = getActiveWorkoutUseCase;
 
-  Future<bool> call(int userId) async {
+  Future<bool> call() async {
     try {
-      final activeWorkout = await _getActiveWorkoutUseCase(userId);
+      final activeWorkout = await _getActiveWorkoutUseCase();
       return activeWorkout != null;
     } catch (e) {
       throw WorkoutException('Ошибка при проверке активной тренировки: $e');

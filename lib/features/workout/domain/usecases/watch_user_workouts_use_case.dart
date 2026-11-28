@@ -7,8 +7,8 @@ class WatchUserWorkoutsUseCase {
   WatchUserWorkoutsUseCase({required WorkoutRepository workoutRepository})
       : _workoutRepository = workoutRepository;
 
-  Stream<List<WorkoutEntity>> call(int userId) {
-    return _workoutRepository.watchWorkoutsByUserId(userId).map((workouts) {
+  Stream<List<WorkoutEntity>> call() {
+    return _workoutRepository.watchWorkouts().map((workouts) {
       workouts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return workouts;
     });

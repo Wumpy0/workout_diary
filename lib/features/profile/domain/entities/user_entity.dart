@@ -1,6 +1,5 @@
 /// Сущность пользователя (Domain layer)
 class UserEntity {
-  final int userId;
   final String name;
   final DateTime? birthDate;
   final String? gender;
@@ -8,7 +7,6 @@ class UserEntity {
   final DateTime createdAt;
 
   const UserEntity({
-    required this.userId,
     required this.name,
     this.birthDate,
     this.gender,
@@ -17,7 +15,6 @@ class UserEntity {
   });
 
   UserEntity copyWith({
-      int? userId,
       String? name,
       DateTime? birthDate,
       String? gender,
@@ -25,7 +22,6 @@ class UserEntity {
       DateTime? createdAt,
     }) =>
       UserEntity(
-        userId: userId ?? this.userId,
         name: name ?? this.name,
         birthDate: birthDate ?? this.birthDate,
         gender: gender ?? this.gender,
@@ -34,5 +30,5 @@ class UserEntity {
     );
 
   @override
-  String toString() => 'UserEntity(id: $userId, name: $name';
+  String toString() => 'UserEntity(name: $name)';
 }

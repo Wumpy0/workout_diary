@@ -4,12 +4,6 @@ abstract class UserRepository {
   /// Получить текущего пользователя
   Future<UserEntity?> getCurrentUser();
   
-  /// Получить пользователя по ID
-  Future<UserEntity?> getUserById(int userId);
-
-  /// Следить за изменениями всех пользователей в реальном времени
-  Stream<List<UserEntity>> watchAllUsers();
-
   /// Создать нового пользователя
   Future<int> createUser({
     required String name,
@@ -20,7 +14,4 @@ abstract class UserRepository {
 
   /// Обновить данные пользователя
   Future<bool> updateUser(UserEntity user);
-
-  /// Удалить пользователя по ID
-  Future<int> deleteUser(int userId);
 }

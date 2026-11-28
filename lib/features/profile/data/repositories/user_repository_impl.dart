@@ -15,18 +15,6 @@ class UserRepositoryImpl implements UserRepository {
   }
 
   @override
-  Future<UserEntity?> getUserById(int userId) async {
-    final userData = await _database.getUserById(userId);
-    return userData != null ? _userDataToEntity(userData) : null;
-  }
-
-  @override
-  Stream<List<UserEntity>> watchAllUsers() =>
-    _database.watchAllUsers().map(
-      (users) => users.map(_userDataToEntity).toList(),
-    );
-
-  @override
   Future<int> createUser({
     required String name,
     DateTime? birthDate,
@@ -43,29 +31,17 @@ class UserRepositoryImpl implements UserRepository {
   @override
   Future<bool> updateUser(UserEntity user) =>
     _database.updateUser(
-      _entityToUserData(user),
+      name: user.name,
+      birthDate: user.birthDate,
+      gender: user.gender,
+      height: user.height,
     );
 
-  @override
-  Future<int> deleteUser(int userId) =>
-    _database.deleteUser(userId);
-
   UserEntity _userDataToEntity(UserData userData) => UserEntity(
-    userId: userData.userId,
     name: userData.name,
     birthDate: userData.birthDate,
     gender: userData.gender,
     height: userData.height,
     createdAt: userData.createdAt,
-  );
-
-  UserData _entityToUserData(UserEntity user) => UserData(
-    userId: user.userId,
-    name: user.name,
-    birthDate: user.birthDate,
-    gender: user.gender,
-    height: user.height,
-    createdAt: user.createdAt,
-    updatedAt: DateTime.now(),
   );
 }

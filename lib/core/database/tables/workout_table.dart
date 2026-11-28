@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'user_table.dart';
 
 /// Таблица тренировки
 /// 
@@ -8,9 +7,6 @@ import 'user_table.dart';
 class Workouts extends Table {
   /// Уникальный идентификатор
   IntColumn get workoutId => integer().autoIncrement()();
-
-  /// ID пользователя (внешний ключ)
-  IntColumn get userId => integer().references(Users, #userId)();
 
   /// Длительность в минутах
   IntColumn get duration => integer().withDefault(const Constant(0))();
