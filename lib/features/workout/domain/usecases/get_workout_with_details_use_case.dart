@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 
 import '../entities/workout_entity.dart';
+import '../entities/workout_exercise_entity.dart';
 import 'workout_exception.dart';
 import '../repositories/set_repository.dart';
 import '../repositories/workout_exercise_repository.dart';
@@ -33,14 +34,15 @@ class GetWorkoutWithDetailsUseCase {
       final workoutExercises =
           await _workoutExerciseRepository.getExercisesInWorkout(workoutId);
 
+      final exercisesWithSets = <WorkoutExerciseEntity>[];
       for (final workoutExercise in workoutExercises) {
         final sets = await _setRepository.getSetsForExercise(
           workoutExercise.workoutExerciseId,
         );
-        workoutExercise.copyWith(sets: sets);
+        exercisesWithSets.add(workoutExercise.copyWith(sets: sets));
       }
 
-      return workout.copyWith(workoutExercises: workoutExercises);
+      return workout.copyWith(workoutExercises: exercisesWithSets);
     } catch (e, stackTrace) {
       developer.log(
         '❌ Ошибка при загрузке тренировки с деталями: $e',

@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,41 +36,9 @@ class AppDatabase extends _$AppDatabase {
       await _createTriggers();
       await _seedExercises();
     },
-    onUpgrade: (m, from, to) async {
-      if (from != 1 || to != 2) {
-        throw UnsupportedError('Unsupported schema upgrade: $from → $to');
-      }
-
-      // Сохраняем связанные упражнения и подходы при замене workouts.
-      await customStatement('PRAGMA foreign_keys = OFF');
-      await transaction(() async {
-        await customStatement("""
-          CREATE TEMP TABLE saved_profile AS
-          SELECT name, birth_date, gender, height, created_at, updated_at
-          FROM users ORDER BY created_at DESC, user_id DESC LIMIT 1
-        """);
-        const workoutColumns = 'workout_id, duration, notes, volume, '
-            'intensity_avg, fatigue_avg, created_at, completed_at';
-        await customStatement(
-          'CREATE TEMP TABLE saved_workouts AS SELECT $workoutColumns FROM workouts',
-        );
-        await m.deleteTable('workouts');
-        await m.deleteTable('users');
-        await m.createTable(users);
-        await m.createTable(workouts);
-        await customStatement("""
-          INSERT INTO users (name, birth_date, gender, height, created_at, updated_at)
-          SELECT name, birth_date, gender, height, created_at, updated_at FROM saved_profile
-        """);
-        await customStatement(
-          'INSERT INTO workouts ($workoutColumns) SELECT $workoutColumns FROM saved_workouts',
-        );
-        await customStatement('DROP TABLE saved_profile');
-        await customStatement('DROP TABLE saved_workouts');
-        await _createTriggers();
-      });
-    },
   );
+
+  // TRIGGERS AND INDEXES
 
   /// Создаёт триггеры и индексы для автоматического расчёта объёма упражнений и тренировок
   Future<void> _createTriggers() async {
@@ -193,8 +161,7 @@ class AppDatabase extends _$AppDatabase {
       END
     ''');
 
-    // Триггер 7: При изменении completed_at пересчитываем длительность
-    // Срабатывает когда тренировка завершается (устанавливается completedAt)
+    // Триггер 7: При завершении тренировки рассчитываем длительность в целых минутах.
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS update_workout_duration_on_time_change
       AFTER UPDATE OF completed_at ON workouts
@@ -202,7 +169,7 @@ class AppDatabase extends _$AppDatabase {
       WHEN NEW.completed_at IS NOT NULL AND OLD.completed_at IS NULL
       BEGIN
         UPDATE workouts
-        SET duration = MAX(0, CAST((julianday(NEW.completed_at) - julianday(NEW.created_at)) * 24 * 60 AS INTEGER))
+        SET duration = MAX(0, (NEW.completed_at - NEW.created_at) / 60)
         WHERE workout_id = NEW.workout_id AND duration = 0;
       END
     ''');
