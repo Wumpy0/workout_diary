@@ -57,12 +57,12 @@ class _AddSetDialogState extends State<AddSetDialog> {
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
                       borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.add_circle,
-                      color: AppColors.primaryIndigo,
+                      color: context.themeColors.accentColor,
                     ),
                   ),
                   const SizedBox(width: AppConstants.paddingMedium),
@@ -82,7 +82,7 @@ class _AddSetDialogState extends State<AddSetDialog> {
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: AppColors.tertiaryText),
+                              ?.copyWith(color: context.themeColors.tertiaryTextColor),
                         ),
                       ],
                     ),
@@ -140,13 +140,11 @@ class _AddSetDialogState extends State<AddSetDialog> {
                       onPressed: _submitSet,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
-                        backgroundColor: AppColors.primaryIndigo,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                         ),
                       ),
-                      child: const Text('Добавить',
-                          style: TextStyle(color: Colors.white)),
+                      child: const Text('Добавить'),
                     ),
                   ),
                 ],
@@ -161,9 +159,9 @@ class _AddSetDialogState extends State<AddSetDialog> {
   void _submitSet() {
     if (_weightController.text.isEmpty || _repsController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Пожалуйста, заполните вес и повторения'),
-          backgroundColor: AppColors.dangerRed,
+          backgroundColor: context.themeColors.errorColor,
         ),
       );
       return;
@@ -229,12 +227,12 @@ class _AddNewExerciseDialogState extends State<AddNewExerciseDialog> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(0.15),
+                      color: context.themeColors.accentColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.create,
-                      color: AppColors.primaryIndigo,
+                      color: context.themeColors.accentColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -295,13 +293,11 @@ class _AddNewExerciseDialogState extends State<AddNewExerciseDialog> {
                       onPressed: _submitExercise,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        backgroundColor: AppColors.primaryIndigo,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text('Создать',
-                          style: TextStyle(color: Colors.white)),
+                      child: const Text('Создать'),
                     ),
                   ),
                 ],
@@ -318,9 +314,9 @@ class _AddNewExerciseDialogState extends State<AddNewExerciseDialog> {
         _muscleGroupController.text.isEmpty ||
         _typeController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Пожалуйста, заполните все обязательные поля'),
-          backgroundColor: AppColors.dangerRed,
+          backgroundColor: context.themeColors.errorColor,
         ),
       );
       return;
@@ -393,12 +389,12 @@ class _AddExerciseToWorkoutDialogState
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.successGreen.withOpacity(0.15),
+                      color: context.themeColors.successColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.fitness_center,
-                      color: AppColors.successGreen,
+                      color: context.themeColors.successColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -418,7 +414,7 @@ class _AddExerciseToWorkoutDialogState
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: AppColors.tertiaryText),
+                              ?.copyWith(color: context.themeColors.tertiaryTextColor),
                         ),
                       ],
                     ),
@@ -428,8 +424,8 @@ class _AddExerciseToWorkoutDialogState
               const SizedBox(height: 8),
               Text(
                 '${widget.exercise.muscleGroup} • ${widget.exercise.type}',
-                style: const TextStyle(
-                  color: AppColors.tertiaryText,
+                style: TextStyle(
+                  color: context.themeColors.tertiaryTextColor,
                   fontSize: 13,
                 ),
               ),
@@ -489,13 +485,12 @@ class _AddExerciseToWorkoutDialogState
                       onPressed: _submit,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        backgroundColor: AppColors.successGreen,
+                        backgroundColor: context.themeColors.successColor,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text('Добавить',
-                          style: TextStyle(color: Colors.white)),
+                      child: const Text('Добавить'),
                     ),
                   ),
                 ],
@@ -510,9 +505,9 @@ class _AddExerciseToWorkoutDialogState
   void _submit() {
     if (_weightController.text.isEmpty || _repsController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Пожалуйста, заполните вес и повторения'),
-          backgroundColor: AppColors.dangerRed,
+          backgroundColor: context.themeColors.errorColor,
         ),
       );
       return;
@@ -573,8 +568,8 @@ class _TextField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(
-                color: AppColors.primaryIndigo,
+              borderSide: BorderSide(
+                color: context.themeColors.accentColor,
                 width: 2,
               ),
             ),

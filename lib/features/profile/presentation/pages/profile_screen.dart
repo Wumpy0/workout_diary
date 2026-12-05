@@ -152,21 +152,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await updateUserProfileUseCase(updatedUser: updatedUser);
       ref.invalidate(currentUserProvider);
 
-      if (mounted) {
+      if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Профиль обновлен'),
-            backgroundColor: AppColors.successGreen,
+            backgroundColor: context.themeColors.successColor,
             duration: Duration(seconds: 2),
           ),
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Ошибка при обновлении профиля'),
-            backgroundColor: AppColors.dangerRed,
+            backgroundColor: context.themeColors.errorColor,
           ),
         );
       }
@@ -183,13 +183,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(AppConstants.padding20),
               decoration: BoxDecoration(
-                color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_circle,
                 size: AppConstants.iconSizeXXXLarge,
-                color: AppColors.primaryIndigo,
+                color: context.themeColors.accentColor,
               ),
             ),
             const SizedBox(height: AppConstants.paddingXLarge),
@@ -201,7 +201,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text(
               'Заполните информацию для создания профиля',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.tertiaryText,
+                    color: context.themeColors.tertiaryTextColor,
                   ),
               textAlign: TextAlign.center,
             ),
@@ -211,8 +211,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: const Icon(Icons.person_add),
               label: const Text('Создать профиль'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryIndigo,
-                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppConstants.paddingXXLarge,
                   vertical: AppConstants.paddingLarge,
@@ -263,11 +261,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     String name,
   ) async {
     if (name.isEmpty) {
-      if (mounted) {
+      if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Введите имя'),
-            backgroundColor: AppColors.dangerRed,
+            backgroundColor: context.themeColors.errorColor,
           ),
         );
       }
@@ -278,22 +276,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       final createUserProfileUseCase = ref.read(createUserProfileUseCaseProvider);
       await createUserProfileUseCase(name: name);
 
-      if (mounted) {
+      if (mounted && context.mounted) {
         Navigator.pop(context);
         ref.invalidate(currentUserProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Профиль создан успешно'),
-            backgroundColor: AppColors.successGreen,
+            backgroundColor: context.themeColors.successColor,
           ),
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Ошибка: $e'),
-            backgroundColor: AppColors.dangerRed,
+            backgroundColor: context.themeColors.errorColor,
           ),
         );
       }
@@ -309,8 +307,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
-            AppColors.primaryIndigo.withOpacity(AppConstants.opacityXSmall),
+            context.themeColors.accentColor.withOpacity(AppConstants.opacityLight),
+            context.themeColors.accentColor.withOpacity(AppConstants.opacityXSmall),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -321,14 +319,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Container(
             padding: const EdgeInsets.all(AppConstants.paddingXLarge),
             decoration: BoxDecoration(
-              color: AppColors.primaryIndigo
+              color: context.themeColors.accentColor
                   .withOpacity(AppConstants.opacityMedium),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.person,
               size: AppConstants.iconSizeXLarge,
-              color: AppColors.primaryIndigo,
+              color: context.themeColors.accentColor,
             ),
           ),
           const SizedBox(height: AppConstants.paddingXLarge),
@@ -395,12 +393,12 @@ class _ProfileField extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
                       borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: Icon(
                       icon,
-                      color: AppColors.primaryIndigo,
+                      color: context.themeColors.accentColor,
                       size: AppConstants.iconSize20,
                     ),
                   ),
@@ -412,7 +410,7 @@ class _ProfileField extends StatelessWidget {
                         Text(
                           label,
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: AppColors.tertiaryText,
+                                color: context.themeColors.tertiaryTextColor,
                               ),
                         ),
                         const SizedBox(height: AppConstants.padding6),
@@ -429,7 +427,7 @@ class _ProfileField extends StatelessWidget {
                   if (!isReadOnly)
                     Icon(
                       Icons.edit,
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityDisabled),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacityDisabled),
                       size: AppConstants.iconSize20,
                     ),
                 ],
@@ -507,15 +505,14 @@ class _ProfileField extends StatelessWidget {
                         Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryIndigo,
                         padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Сохранить',
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.themeColors.onAccentColor),
                       ),
                     ),
                   ),
@@ -580,12 +577,12 @@ class _GenderDialog extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: currentValue == code
-              ? AppColors.primaryIndigo.withOpacity(0.1)
+              ? context.themeColors.accentColor.withOpacity(0.1)
               : colors.contrastBackgroundColor,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: currentValue == code
-                ? AppColors.primaryIndigo
+                ? context.themeColors.accentColor
                 : colors.contrastBorderColor,
           ),
         ),
@@ -596,8 +593,8 @@ class _GenderDialog extends StatelessWidget {
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
               color: currentValue == code
-                  ? AppColors.primaryIndigo
-                  : AppColors.tertiaryText,
+                  ? context.themeColors.accentColor
+                  : context.themeColors.tertiaryTextColor,
             ),
             const SizedBox(width: 12),
             Text(

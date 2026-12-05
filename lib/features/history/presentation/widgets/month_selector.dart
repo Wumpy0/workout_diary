@@ -71,7 +71,7 @@ class MonthSelector extends StatelessWidget {
                 child: Text(
                   monthString,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primaryIndigo,
+                    color: context.themeColors.accentColor,
                     fontWeight: AppConstants.fontWeightSemiBold,
                   ),
                 ),
@@ -164,7 +164,7 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
                     selectedYear.toString(),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primaryIndigo,
+                      color: context.themeColors.accentColor,
                     ),
                   ),
                   IconButton(
@@ -201,11 +201,11 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.primaryIndigo
+                          ? context.themeColors.accentColor
                           : colors.contrastBackgroundColor,
                       border: Border.all(
                         color: isSelected
-                            ? AppColors.primaryIndigo
+                            ? context.themeColors.accentColor
                             : colors.contrastBorderColor,
                       ),
                       borderRadius: BorderRadius.circular(
@@ -217,7 +217,7 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
                         _getMonthName(month),
                         style: TextStyle(
                           color: isSelected
-                              ? Colors.white
+                              ? context.themeColors.onAccentColor
                               : colors.textPrimaryColor,
                           fontWeight: isSelected
                               ? FontWeight.w600
@@ -238,15 +238,14 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
+                  child: Text(
                     'Отмена',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: context.themeColors.inactiveColor),
                   ),
                 ),
                 const SizedBox(width: AppConstants.paddingMedium),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryIndigo,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppConstants.paddingXLarge,
                       vertical: AppConstants.paddingMedium,
@@ -255,10 +254,10 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
                   onPressed: () {
                     widget.onDateSelected(DateTime(selectedYear, selectedMonth));
                   },
-                  child: const Text(
+                  child: Text(
                     'Выбрать',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.themeColors.onAccentColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

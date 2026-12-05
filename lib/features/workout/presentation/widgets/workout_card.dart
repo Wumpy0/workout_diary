@@ -43,12 +43,12 @@ class WorkoutCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(AppConstants.paddingMedium),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
+                  color: context.themeColors.accentColor.withOpacity(AppConstants.opacityLight),
                   borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
                 ),
                 child: Icon(
                   icon,
-                  color: AppColors.primaryIndigo,
+                  color: context.themeColors.accentColor,
                   size: AppConstants.iconSizeLarge,
                 ),
               ),

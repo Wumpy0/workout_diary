@@ -21,7 +21,7 @@ class AppThemeLight {
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.primaryIndigo,
-      foregroundColor: Colors.white,
+      foregroundColor: AppColors.white,
       centerTitle: true,
       elevation: 0,
       surfaceTintColor: AppColors.primaryIndigo,
@@ -36,12 +36,12 @@ class AppThemeLight {
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.primaryIndigo,
-      foregroundColor: Colors.white,
+      foregroundColor: AppColors.white,
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primaryIndigo,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.white,
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 4,

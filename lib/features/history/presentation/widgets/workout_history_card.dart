@@ -49,13 +49,13 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
                       borderRadius:
                           BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.fitness_center,
-                      color: AppColors.primaryIndigo,
+                      color: context.themeColors.accentColor,
                       size: AppConstants.iconSize20,
                     ),
                   ),
@@ -77,9 +77,9 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                         const SizedBox(height: AppConstants.padding6),
                         Row(
                           children: [
-                            _buildWorkoutVolume(workout),
+                            _buildWorkoutVolume(context, workout),
                             const SizedBox(width: AppConstants.padding10),
-                            _buildIntensityBadge(workout.intensityAvg),
+                            _buildIntensityBadge(context, workout.intensityAvg),
                           ],
                         ),
                       ],
@@ -90,7 +90,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                     _isExpanded 
                       ? Icons.expand_less 
                       : Icons.expand_more,
-                    color: AppColors.primaryIndigo,
+                    color: context.themeColors.accentColor,
                   ),
                 ],
               ),
@@ -115,20 +115,20 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
     );
   }
 
-  Widget _buildWorkoutVolume(WorkoutEntity workout) {
+  Widget _buildWorkoutVolume(BuildContext context, WorkoutEntity workout) {
     // Теперь просто читаем volume из БД (заполняется триггерами)
     return Text(
       '${workout.volume.toStringAsFixed(0)} кг',
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Colors.grey[600],
+        color: context.themeColors.metadataColor,
         fontWeight: AppConstants.fontWeightSemiBold,
       ),
     );
   }
 
-  Widget _buildIntensityBadge(double intensity) {
+  Widget _buildIntensityBadge(BuildContext context, double intensity) {
     final label = _getIntensityLabel(intensity);
-    final color = _getIntensityColor(intensity);
+    final color = _getIntensityColor(context, intensity);
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -152,7 +152,6 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
   }
 
   Widget _buildExercisesList(BuildContext context, WorkoutEntity workout) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final getWorkoutWithDetailsUseCase =
         ref.watch(getWorkoutWithDetailsUseCaseProvider);
 
@@ -182,7 +181,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
             child: Text(
               'Нет упражнений',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.grey[600],
+                color: context.themeColors.metadataColor,
               ),
             ),
           );
@@ -203,9 +202,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDarkMode
-                      ? AppColors.veryDark.withOpacity(0.8)
-                      : AppColors.darkContrastBackground.withOpacity(0.8),
+                  color: context.themeColors.historyOverlayColor.withOpacity(0.8),
                   borderRadius:
                       BorderRadius.circular(AppConstants.borderRadiusMedium),
                 ),
@@ -218,8 +215,8 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                       flex: 1,
                       child: Text(
                         exerciseName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.themeColors.onAccentColor,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -236,6 +233,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                           // Sets count
                           Expanded(
                             child: _buildExerciseInfo(
+                              context,
                               label: 'Подходы',
                               value: setsCount.toString(),
                             ),
@@ -244,6 +242,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
                           // Volume (читаем из БД, заполняется триггерами)
                           Expanded(
                             child: _buildExerciseInfo(
+                              context,
                               label: 'Объём',
                               value: '${exercise.volume.toStringAsFixed(0)} кг',
                             ),
@@ -261,7 +260,7 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
     );
   }
 
-  Widget _buildExerciseInfo({
+  Widget _buildExerciseInfo(BuildContext context, {
     required String label,
     required String value,
   }) {
@@ -270,8 +269,8 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.tertiaryText,
+          style: TextStyle(
+            color: context.themeColors.tertiaryTextColor,
             fontSize: 11,
             fontWeight: FontWeight.w500,
           ),
@@ -280,8 +279,8 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(
-            color: AppColors.primaryIndigo,
+          style: TextStyle(
+            color: context.themeColors.accentColor,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
@@ -297,9 +296,9 @@ class _WorkoutHistoryCardState extends ConsumerState<WorkoutHistoryCard> {
     return 'Низкая';
   }
 
-  Color _getIntensityColor(double intensity) {
-    if (intensity >= 80) return AppColors.dangerRed;
-    if (intensity >= 60) return AppColors.warningAmber;
-    return AppColors.successGreen;
+  Color _getIntensityColor(BuildContext context, double intensity) {
+    if (intensity >= 80) return context.themeColors.errorColor;
+    if (intensity >= 60) return context.themeColors.warningColor;
+    return context.themeColors.successColor;
   }
 }

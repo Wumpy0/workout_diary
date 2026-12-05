@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 /// Централизованная палитра всех цветов приложения
 /// Используется обеими темами (светлой и тёмной)
 class AppColors {
+  static const Color white = Colors.white;
+  static const Color gray400 = Color(0xFFBDBDBD);
+  static const Color gray500 = Colors.grey;
+  static const Color gray600 = Color(0xFF757575);
+
   // ============= PRIMARY COLORS =============
   /// Основной цвет приложения (Indigo)
   static const Color primaryIndigo = Color(0xFF6366F1);
@@ -36,39 +41,42 @@ class AppColors {
   static const Color lightBorder = Color(0xFFE5E7EB);
 
   // ============= DARK THEME COLORS =============
+  static const Color darkAccent = Color(0xFFD2BFF8);
+  static const Color darkOnAccent = Color(0xFF181121);
+
   /// Фоновый цвет тёмной темы
-  static const Color darkBackground = Color(0xFF0F172A);
+  static const Color darkBackground = Color(0xFF030303);
 
   /// Цвет поверхности тёмной темы
-  static const Color darkSurface = Color(0xFF1E293B);
+  static const Color darkSurface = Color(0xFF1A1A1E);
 
   /// Основной текст тёмной темы
-  static const Color darkTextPrimary = Color(0xFFF1F5F9);
+  static const Color darkTextPrimary = Color(0xFFF0F0F2);
 
   /// Вторичный текст тёмной темы
-  static const Color darkTextSecondary = Color(0xFFA0AEC0);
+  static const Color darkTextSecondary = Color(0xFFA2A2AD);
 
   /// Цвет границ тёмной темы
-  static const Color darkBorder = Color(0xFF334155);
+  static const Color darkBorder = Color(0xFF2C2C32);
 
   // ============= EXTENDED NEUTRAL COLORS =============
   /// Контрастный фон светлой темы (для выделения)
   static const Color lightContrastBackground = Color(0xFFF8FAFC);
 
   /// Контрастный фон тёмной темы (для выделения)
-  static const Color darkContrastBackground = Color(0xFF1E293B);
+  static const Color darkContrastBackground = Color(0xFF101013);
 
   /// Граница светлой темы (контрастная)
   static const Color lightContrastBorder = Color(0xFFE2E8F0);
 
   /// Граница тёмной темы (контрастная)
-  static const Color darkContrastBorder = Color(0xFF475569);
+  static const Color darkContrastBorder = Color(0xFF3B3B44);
 
   /// Вспомогательный текст (серый)
   static const Color tertiaryText = Color(0xFF94A3B8);
 
   /// Очень тёмный (для overlay)
-  static const Color veryDark = Color(0xFF0F172A);
+  static const Color veryDark = Color(0xFF030303);
 
   /// Очень светлый (для наложений текста на тёмном)
   static const Color veryLight = Color(0xFFF1F5F9);
@@ -77,23 +85,6 @@ class AppColors {
   static const Color grayText = Color(0xFF64748B);
 }
 
-// ============= THEME EXTENSION =============
-
-/// Расширение темы для цветов, зависящих от светлоты/тёмности темы
-/// 
-/// Содержит все цвета, которые отличаются в светлой и тёмной темах.
-/// Используется вместо проверки `isDarkMode` в коде.
-/// 
-/// Вместо:
-/// ```dart
-/// final bgColor = isDarkMode ? AppColors.darkBg : AppColors.lightBg;
-/// ```
-/// 
-/// Используй:
-/// ```dart
-/// final colors = context.themeColors;
-/// color: colors.backgroundColor;
-/// ```
 
 class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
   const AppColorsTheme({
@@ -104,6 +95,17 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     required this.borderColor,
     required this.contrastBackgroundColor,
     required this.contrastBorderColor,
+    required this.accentColor,
+    required this.onAccentColor,
+    required this.successColor,
+    required this.errorColor,
+    required this.warningColor,
+    required this.tertiaryTextColor,
+    required this.mutedTextColor,
+    required this.subtleTextColor,
+    required this.metadataColor,
+    required this.inactiveColor,
+    required this.historyOverlayColor,
     required this.overlayColor,
   });
 
@@ -128,6 +130,18 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
   /// Контрастная граница
   final Color contrastBorderColor;
 
+  final Color accentColor;
+  final Color onAccentColor;
+  final Color successColor;
+  final Color errorColor;
+  final Color warningColor;
+  final Color tertiaryTextColor;
+  final Color mutedTextColor;
+  final Color subtleTextColor;
+  final Color metadataColor;
+  final Color inactiveColor;
+  final Color historyOverlayColor;
+
   /// Цвет для overlay/наложений
   final Color overlayColor;
 
@@ -140,6 +154,17 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     Color? borderColor,
     Color? contrastBackgroundColor,
     Color? contrastBorderColor,
+    Color? accentColor,
+    Color? onAccentColor,
+    Color? successColor,
+    Color? errorColor,
+    Color? warningColor,
+    Color? tertiaryTextColor,
+    Color? mutedTextColor,
+    Color? subtleTextColor,
+    Color? metadataColor,
+    Color? inactiveColor,
+    Color? historyOverlayColor,
     Color? overlayColor,
   }) {
     return AppColorsTheme(
@@ -150,6 +175,17 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
       borderColor: borderColor ?? this.borderColor,
       contrastBackgroundColor: contrastBackgroundColor ?? this.contrastBackgroundColor,
       contrastBorderColor: contrastBorderColor ?? this.contrastBorderColor,
+      accentColor: accentColor ?? this.accentColor,
+      onAccentColor: onAccentColor ?? this.onAccentColor,
+      successColor: successColor ?? this.successColor,
+      errorColor: errorColor ?? this.errorColor,
+      warningColor: warningColor ?? this.warningColor,
+      tertiaryTextColor: tertiaryTextColor ?? this.tertiaryTextColor,
+      mutedTextColor: mutedTextColor ?? this.mutedTextColor,
+      subtleTextColor: subtleTextColor ?? this.subtleTextColor,
+      metadataColor: metadataColor ?? this.metadataColor,
+      inactiveColor: inactiveColor ?? this.inactiveColor,
+      historyOverlayColor: historyOverlayColor ?? this.historyOverlayColor,
       overlayColor: overlayColor ?? this.overlayColor,
     );
   }
@@ -167,6 +203,17 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
       borderColor: Color.lerp(borderColor, other.borderColor, t) ?? borderColor,
       contrastBackgroundColor: Color.lerp(contrastBackgroundColor, other.contrastBackgroundColor, t) ?? contrastBackgroundColor,
       contrastBorderColor: Color.lerp(contrastBorderColor, other.contrastBorderColor, t) ?? contrastBorderColor,
+      accentColor: Color.lerp(accentColor, other.accentColor, t)!,
+      onAccentColor: Color.lerp(onAccentColor, other.onAccentColor, t)!,
+      successColor: Color.lerp(successColor, other.successColor, t)!,
+      errorColor: Color.lerp(errorColor, other.errorColor, t)!,
+      warningColor: Color.lerp(warningColor, other.warningColor, t)!,
+      tertiaryTextColor: Color.lerp(tertiaryTextColor, other.tertiaryTextColor, t)!,
+      mutedTextColor: Color.lerp(mutedTextColor, other.mutedTextColor, t)!,
+      subtleTextColor: Color.lerp(subtleTextColor, other.subtleTextColor, t)!,
+      metadataColor: Color.lerp(metadataColor, other.metadataColor, t)!,
+      inactiveColor: Color.lerp(inactiveColor, other.inactiveColor, t)!,
+      historyOverlayColor: Color.lerp(historyOverlayColor, other.historyOverlayColor, t)!,
       overlayColor: Color.lerp(overlayColor, other.overlayColor, t) ?? overlayColor,
     );
   }
@@ -180,6 +227,17 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     borderColor: AppColors.lightBorder,
     contrastBackgroundColor: AppColors.lightContrastBackground,
     contrastBorderColor: AppColors.lightContrastBorder,
+    accentColor: AppColors.primaryIndigo,
+    onAccentColor: AppColors.white,
+    successColor: AppColors.successGreen,
+    errorColor: AppColors.dangerRed,
+    warningColor: AppColors.warningAmber,
+    tertiaryTextColor: AppColors.tertiaryText,
+    mutedTextColor: AppColors.grayText,
+    subtleTextColor: AppColors.gray400,
+    metadataColor: AppColors.gray600,
+    inactiveColor: AppColors.gray500,
+    historyOverlayColor: AppColors.darkContrastBackground,
     overlayColor: AppColors.veryLight,
   );
 
@@ -192,19 +250,23 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     borderColor: AppColors.darkBorder,
     contrastBackgroundColor: AppColors.darkContrastBackground,
     contrastBorderColor: AppColors.darkContrastBorder,
+    accentColor: AppColors.darkAccent,
+    onAccentColor: AppColors.darkOnAccent,
+    successColor: AppColors.successGreen,
+    errorColor: AppColors.dangerRed,
+    warningColor: AppColors.warningAmber,
+    tertiaryTextColor: AppColors.darkTextSecondary,
+    mutedTextColor: AppColors.darkTextSecondary,
+    subtleTextColor: AppColors.gray400,
+    metadataColor: AppColors.darkTextSecondary,
+    inactiveColor: AppColors.gray500,
+    historyOverlayColor: AppColors.veryDark,
     overlayColor: AppColors.veryDark,
   );
 }
 
 /// Вспомогательное расширение для удобного доступа к цветам темы
 extension AppColorsThemeExtension on BuildContext {
-  /// Получить цвета текущей темы
-  /// 
-  /// Использование:
-  /// ```dart
-  /// final colors = context.themeColors;
-  /// Container(color: colors.backgroundColor)
-  /// ```
   AppColorsTheme get themeColors =>
       Theme.of(this).extension<AppColorsTheme>() ?? AppColorsTheme.light;
 }

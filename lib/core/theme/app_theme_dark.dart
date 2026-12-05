@@ -16,32 +16,34 @@ class AppThemeDark {
   static ThemeData build() => _cached ??= ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.primaryIndigo,
+      seedColor: AppColors.darkAccent,
       brightness: Brightness.dark,
+      primary: AppColors.darkAccent,
+      onPrimary: AppColors.darkOnAccent,
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.darkSurface,
-      foregroundColor: Colors.white,
+      foregroundColor: AppColors.darkTextPrimary,
       centerTitle: true,
       elevation: 0,
-      surfaceTintColor: AppColors.primaryIndigo,
+      surfaceTintColor: AppColors.darkAccent,
     ),
     scaffoldBackgroundColor: AppColors.darkBackground,
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       backgroundColor: AppColors.darkSurface,
-      selectedItemColor: AppColors.primaryIndigo,
+      selectedItemColor: AppColors.darkAccent,
       unselectedItemColor: AppColors.darkTextSecondary,
       elevation: 8,
       type: BottomNavigationBarType.fixed,
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: AppColors.primaryIndigo,
-      foregroundColor: Colors.white,
+      backgroundColor: AppColors.darkAccent,
+      foregroundColor: AppColors.darkOnAccent,
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primaryIndigo,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.darkAccent,
+        foregroundColor: AppColors.darkOnAccent,
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 4,

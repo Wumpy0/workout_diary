@@ -56,7 +56,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
               Icon(
                 Icons.error_outline,
                 size: 48,
-                color: Colors.grey[400],
+                color: context.themeColors.subtleTextColor,
               ),
               const SizedBox(height: AppConstants.paddingMedium),
               Text('Ошибка: $error'),
@@ -72,13 +72,13 @@ class WorkoutHistoryScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingLarge),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacityLight),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.fitness_center,
                       size: AppConstants.iconSizeXLarge,
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacityDisabled),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacityDisabled),
                     ),
                   ),
                   const SizedBox(height: AppConstants.paddingXLarge),
@@ -93,7 +93,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
                   Text(
                     'Начните новую тренировку, чтобы заполнить историю',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey[600],
+                      color: context.themeColors.metadataColor,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -148,14 +148,14 @@ class WorkoutHistoryScreen extends ConsumerWidget {
               TextSpan(
                 text: dateString[0],
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.primaryIndigo,
+                  color: context.themeColors.accentColor,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               TextSpan(
                 text: dateString.length > 1 ? ',${dateString[1]}' : '',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.primaryIndigo,
+                  color: context.themeColors.accentColor,
                   fontWeight: FontWeight.w600,
                 ),
               ),

@@ -50,9 +50,9 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Упражнение создано!'),
-              backgroundColor: AppColors.successGreen,
+              backgroundColor: context.themeColors.successColor,
             ),
           );
         }
@@ -68,7 +68,7 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.dangerRed,
+        backgroundColor: context.themeColors.errorColor,
       ),
     );
   }

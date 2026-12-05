@@ -192,9 +192,9 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
         ref.invalidate(workoutsByMonthProvider);
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Тренировка завершена и сохранена!'),
-            backgroundColor: AppColors.successGreen,
+            backgroundColor: context.themeColors.successColor,
             duration: Duration(seconds: 2),
           ),
         );
@@ -208,7 +208,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.dangerRed,
+        backgroundColor: context.themeColors.errorColor,
       ),
     );
   }
@@ -241,14 +241,14 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
             Container(
               padding: const EdgeInsets.all(AppConstants.paddingXLarge),
               decoration: BoxDecoration(
-                color: AppColors.primaryIndigo
+                color: context.themeColors.accentColor
                     .withOpacity(AppConstants.opacityMedium),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_circle_outline,
                 size: AppConstants.iconSizeXXXLarge,
-                color: AppColors.primaryIndigo,
+                color: context.themeColors.accentColor,
               ),
             ),
             const SizedBox(height: AppConstants.paddingXXLarge),
@@ -260,7 +260,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
             Text(
               'Нажмите "Добавить упражнение" внизу,\nчтобы начать',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.tertiaryText,
+                    color: context.themeColors.tertiaryTextColor,
                   ),
               textAlign: TextAlign.center,
             ),
@@ -325,9 +325,9 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
         children: [
           FloatingActionButton(
             onPressed: widget.currentWorkout != null ? _completeWorkout : null,
-            backgroundColor: AppColors.dangerRed,
+            backgroundColor: context.themeColors.errorColor,
             elevation: AppConstants.elevationLarge,
-            child: const Icon(Icons.check, color: Colors.white),
+            child: const Icon(Icons.check),
           ),
           const SizedBox(width: AppConstants.paddingMedium),
           Expanded(
@@ -347,7 +347,6 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryIndigo,
                 padding: const EdgeInsets.symmetric(
                     vertical: AppConstants.padding10),
                 shape: RoundedRectangleBorder(
@@ -355,15 +354,14 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
                       BorderRadius.circular(AppConstants.borderRadiusSmall),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add, color: Colors.white),
-                  SizedBox(width: AppConstants.paddingSmall),
-                  Text(
+                  const Icon(Icons.add),
+                  const SizedBox(width: AppConstants.paddingSmall),
+                  const Text(
                     'Добавить упражнение',
                     style: TextStyle(
-                        color: Colors.white,
                         fontSize: AppConstants.fontSizeMedium),
                   ),
                 ],

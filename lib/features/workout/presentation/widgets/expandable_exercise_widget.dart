@@ -80,12 +80,12 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryIndigo.withOpacity(AppConstants.opacitySmall),
+                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
                       borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.fitness_center,
-                      color: AppColors.primaryIndigo,
+                      color: context.themeColors.accentColor,
                       size: AppConstants.iconSize20,
                     ),
                   ),
@@ -106,8 +106,8 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                         const SizedBox(height: AppConstants.padding6),
                         Text(
                           '${widget.exercise.muscleGroup} • ${widget.sets.length} подходов',
-                          style: const TextStyle(
-                            color: AppColors.grayText,
+                          style: TextStyle(
+                            color: context.themeColors.mutedTextColor,
                             fontSize: AppConstants.fontSize13,
                           ),
                         ),
@@ -118,9 +118,9 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                   RotationTransition(
                     turns: Tween<double>(begin: 0, end: 0.5)
                         .animate(_animationController),
-                    child: const Icon(
+                    child: Icon(
                       Icons.expand_more,
-                      color: AppColors.tertiaryText,
+                      color: context.themeColors.tertiaryTextColor,
                     ),
                   ),
                 ],
@@ -163,10 +163,10 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                     ),
                     const SizedBox(height: AppConstants.paddingMedium),
                   ] else ...[
-                    const Text(
+                    Text(
                       'Нет подходов',
                       style: TextStyle(
-                        color: AppColors.tertiaryText,
+                        color: context.themeColors.tertiaryTextColor,
                         fontSize: AppConstants.fontSizeMedium,
                       ),
                     ),
@@ -180,8 +180,8 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                       icon: const Icon(Icons.add, size: AppConstants.iconSizeSmall),
                       label: const Text('Добавить подход'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryIndigo.withOpacity(AppConstants.opacityLight),
-                        foregroundColor: AppColors.primaryIndigo,
+                        backgroundColor: context.themeColors.accentColor.withOpacity(AppConstants.opacityLight),
+                        foregroundColor: context.themeColors.accentColor,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
@@ -275,16 +275,16 @@ class _SetInfo extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.tertiaryText,
+          style: TextStyle(
+            color: context.themeColors.tertiaryTextColor,
             fontSize: AppConstants.fontSize11,
           ),
         ),
         const SizedBox(height: AppConstants.padding2),
         Text(
           value,
-          style: const TextStyle(
-            color: AppColors.primaryIndigo,
+          style: TextStyle(
+            color: context.themeColors.accentColor,
             fontSize: AppConstants.fontSizeSmall,
             fontWeight: AppConstants.fontWeightSemiBold,
           ),

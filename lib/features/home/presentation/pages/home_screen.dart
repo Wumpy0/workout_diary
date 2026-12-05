@@ -24,7 +24,6 @@ class HomeScreen extends ConsumerWidget {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryIndigo,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppConstants.paddingLarge,
                   vertical: AppConstants.paddingXLarge,
@@ -34,7 +33,7 @@ class HomeScreen extends ConsumerWidget {
               child: Text(
                 'История тренировок',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
+                  color: context.themeColors.onAccentColor,
                 ),
               ),
             ),
