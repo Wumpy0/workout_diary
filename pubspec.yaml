@@ -33,12 +33,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-  # Раскомментируй и добавляй свои ассеты по мере необходимости
-  # assets:
-  #   - assets/icons/
-  #   - assets/images/
-  #   - assets/exercises/
+  assets:
+    - assets/exercises_v2.json
+    - assets/muscle_maps/
 
   # fonts:
   #   - family: Roboto

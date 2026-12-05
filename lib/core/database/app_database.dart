@@ -1,6 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'dart:io';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'tables/user_table.dart';
 import 'tables/workout_table.dart';
@@ -24,7 +27,11 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  AppDatabase() : super(_openConnection());
+
+  AppDatabase.file(File file) : super(_fileConnection(file));
+
+  AppDatabase.inMemory() : super(NativeDatabase.memory(setup: _configureSearch));
 
   @override
   int get schemaVersion => 1;
@@ -325,6 +332,35 @@ class AppDatabase extends _$AppDatabase {
   /// Получить все упражнения (Stream для реактивности)
   Stream<List<ExerciseData>> watchAllExercises() => select(exercises).watch();
 
+  /// Получить упражнения по фильтру
+  Stream<List<ExerciseData>> watchExercisesByCriteria({
+    required String query,
+    String? muscleGroup,
+    String? type,
+  }) {
+    final normalizedName = exercises.normalizedName;
+    final term = _normalizeExerciseName(query);
+    final position = FunctionCallExpression<int>(
+      'instr', [normalizedName, Variable.withString(term)],
+    );
+    final statement = select(exercises);
+    if (term.isNotEmpty) {
+      statement.where((_) => position.isBiggerThanValue(0));
+    }
+    if (muscleGroup != null) {
+      statement.where((e) => e.muscleGroup.equals(muscleGroup));
+    }
+    if (type != null) {
+      statement.where((e) => e.type.equals(type));
+    }
+    statement.orderBy([
+      if (term.isNotEmpty) (_) => OrderingTerm.desc(position.equals(1)),
+      (_) => OrderingTerm.asc(normalizedName),
+      (e) => OrderingTerm.asc(e.exerciseId),
+    ]);
+    return statement.watch();
+  }
+
   /// Получить упражнение по ID
   Future<ExerciseData?> getExerciseById(int exerciseId) =>
       (select(exercises)..where((e) => e.exerciseId.equals(exerciseId)))
@@ -512,13 +548,11 @@ class AppDatabase extends _$AppDatabase {
     int? restTime,
     String? notes,
   }) {
-    final double? volume = (weight != null && reps != null) ? weight * reps : null;
     return into(sets).insert(
       SetsCompanion(
         workoutExerciseId: Value(workoutExerciseId),
         weight: weight != null ? Value(weight) : const Value.absent(),
         reps: reps != null ? Value(reps) : const Value.absent(),
-        volume: volume != null ? Value(volume) : const Value.absent(),
         restTime: Value(restTime ?? 60),
         notes: Value(notes ?? ''),
       ),
@@ -527,13 +561,11 @@ class AppDatabase extends _$AppDatabase {
 
   /// Обновить подход
   Future<bool> updateSet(SetData set) async {
-    final double computedVolume = set.weight * set.reps;
     final rowsAffected = await (update(sets)..where((s) => s.setId.equals(set.setId)))
       .write(
         SetsCompanion(
           weight: Value(set.weight),
           reps: Value(set.reps),
-          volume: Value(computedVolume),
           restTime: Value(set.restTime),
           notes: Value(set.notes),
         ),
@@ -763,67 +795,43 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  /// Предзаполняет БД готовыми упражнениями
+  /// Заполняет справочник из каталога, включённого в сборку.
   Future<void> _seedExercises() async {
-    final exercises = [
-      // Грудь
-      (name: 'Жим лёжа', muscleGroup: 'Грудь', type: 'Compound', description: 'Базовое упражнение для развития мышц груди с использованием штанги'),
-      (name: 'Разводка гантелей', muscleGroup: 'Грудь', type: 'Isolation', description: 'Изолирующее упражнение для растяжки мышц груди'),
-      (name: 'Отжимания', muscleGroup: 'Грудь', type: 'Compound', description: 'Функциональное упражнение без оборудования'),
-      
-      // Спина
-      (name: 'Тяга штанги в наклоне', muscleGroup: 'Спина', type: 'Compound', description: 'Базовое упражнение для мышц спины и широчайших'),
-      (name: 'Подтягивания', muscleGroup: 'Спина', type: 'Compound', description: 'Классическое упражнение для развития спины и бицепсов'),
-      (name: 'Тяга верхнего блока', muscleGroup: 'Спина', type: 'Isolation', description: 'Имитация подтягиваний на блоке'),
-      
-      // Ноги
-      (name: 'Приседания со штангой', muscleGroup: 'Ноги', type: 'Compound', description: 'Основное упражнение для развития мышц ног'),
-      (name: 'Становая тяга', muscleGroup: 'Ноги', type: 'Compound', description: 'Базовое упражнение для мышц спины и ног'),
-      (name: 'Жим ногами', muscleGroup: 'Ноги', type: 'Compound', description: 'Упражнение на тренажёре для мышц ног'),
-      (name: 'Разгибание ног', muscleGroup: 'Ноги', type: 'Isolation', description: 'Изолирующее упражнение для квадрицепсов'),
-      
-      // Плечи
-      (name: 'Жим штанги стоя', muscleGroup: 'Плечи', type: 'Compound', description: 'Базовое упражнение для развития дельтовидных мышц'),
-      (name: 'Разводка гантелей в стороны', muscleGroup: 'Плечи', type: 'Isolation', description: 'Изолирующее упражнение для боковых дельтоидов'),
-      (name: 'Шраги с гантелями', muscleGroup: 'Плечи', type: 'Isolation', description: 'Упражнение для трапеций'),
-      
-      // Бицепсы
-      (name: 'Сгибания рук со штангой', muscleGroup: 'Бицепсы', type: 'Isolation', description: 'Классическое упражнение для развития бицепсов'),
-      (name: 'Сгибания рук с гантелями', muscleGroup: 'Бицепсы', type: 'Isolation', description: 'Вариант сгибаний с гантелями'),
-      (name: 'Молоток', muscleGroup: 'Бицепсы', type: 'Isolation', description: 'Упражнение нейтральным хватом для бицепсов и плечелучевой'),
-      
-      // Трицепсы
-      (name: 'Отжимания на брусьях', muscleGroup: 'Трицепсы', type: 'Compound', description: 'Базовое упражнение для развития трицепсов'),
-      (name: 'Жим вниз на блоке', muscleGroup: 'Трицепсы', type: 'Isolation', description: 'Изолирующее упражнение на блоке для трицепсов'),
-      (name: 'Французский жим', muscleGroup: 'Трицепсы', type: 'Isolation', description: 'Упражнение со штангой для трицепсов'),
-      (name: 'Планка', muscleGroup: 'Кор', type: 'Isometric', description: 'Упражнение для развития мышц кора'),
-      (name: 'Скручивания', muscleGroup: 'Кор', type: 'Isolation', description: 'Упражнение для абдоминальных мышц'),
+    final source = await rootBundle.loadString('assets/exercises_v2.json');
+    final catalog = jsonDecode(source) as List<dynamic>;
+    final rows = [
+      for (final entry in catalog.cast<Map<String, dynamic>>())
+        ExercisesCompanion.insert(
+          name: entry['name'] as String,
+          muscleGroup: entry['muscleGroup'] as String,
+          type: entry['type'] as String,
+        ),
     ];
 
-    for (var exercise in exercises) {
-      try {
-        await into(this.exercises).insert(
-          ExercisesCompanion(
-            name: Value(exercise.name),
-            muscleGroup: Value(exercise.muscleGroup),
-            type: Value(exercise.type),
-            description: Value(exercise.description),
-          ),
-        );
-      } catch (e) {
-        // Пропускаем дубликаты (если упражнение уже существует)
-        if (!e.toString().contains('UNIQUE')) {
-          rethrow;
-        }
-      }
-    }
+    await batch((batch) => batch.insertAll(exercises, rows));
   }
 }
+
+String _normalizeExerciseName(String value) =>
+    value.trim().toLowerCase().replaceAll('ё', 'е');
+
+final DatabaseSetup _configureSearch = (database) {
+  database.createFunction(
+    functionName: 'normalize_exercise_name',
+    deterministic: true,
+    directOnly: false,
+    function: (arguments) => _normalizeExerciseName(arguments.single as String),
+  );
+};
+
+NativeDatabase _fileConnection(File file) =>
+    NativeDatabase(file, logStatements: true, setup: _configureSearch);
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/workout_app.db');
-    return NativeDatabase(file, logStatements: true);
+    return _fileConnection(file);
   });
 }
+

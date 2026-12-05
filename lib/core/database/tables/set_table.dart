@@ -20,8 +20,8 @@ class Sets extends Table {
   /// Количество повторений
   IntColumn get reps => integer().withDefault(const Constant(0))();
 
-  /// Объём подхода (вес * повторения), вычисляется в коде
-  RealColumn get volume => real().withDefault(const Constant(0))();
+  /// Объём подхода (вес * повторения), вычисляется SQLite
+  RealColumn get volume => real().generatedAs(weight * reps.cast<double>(), stored: true)();
 
   /// Время отдыха после этого подхода (в секундах)
   IntColumn get restTime => integer().withDefault(const Constant(60))();

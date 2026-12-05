@@ -1,6 +1,7 @@
 import '../../../../core/database/app_database.dart';
 import '../../domain/repositories/exercise_repository.dart';
 import '../../domain/entities/exercise_entity.dart';
+import '../../domain/entities/exercise_search_criteria.dart';
 
 /// Репозиторий для работы с упражнениями
 /// 
@@ -22,6 +23,17 @@ class ExerciseRepositoryImpl implements ExerciseRepository {
   @override
   Stream<List<ExerciseEntity>> watchAllExercises() =>
     _database.watchAllExercises().map(
+      (exercises) => exercises.map(_exerciseDataToEntity).toList(),
+    );
+
+  /// Получить упражнения по фильтру
+  @override
+  Stream<List<ExerciseEntity>> watchExercisesByCriteria(ExerciseSearchCriteria criteria) =>
+    _database.watchExercisesByCriteria(
+      query: criteria.query,
+      muscleGroup: criteria.muscleGroup,
+      type: criteria.type,
+    ).map(
       (exercises) => exercises.map(_exerciseDataToEntity).toList(),
     );
 

@@ -12,6 +12,12 @@ class Exercises extends Table {
   /// Название упражнения (Жим лёжа, Приседания и т.д.)
   TextColumn get name => text().unique()();
 
+  /// SQLite сохраняет поисковое имя при записи упражнения.
+  TextColumn get normalizedName => text().generatedAs(
+    FunctionCallExpression<String>('normalize_exercise_name', [name]),
+    stored: true,
+  )();
+
   /// Мышечная группа (Грудь, Ноги, Спина и т.д.)
   TextColumn get muscleGroup => text()();
 
@@ -24,3 +30,4 @@ class Exercises extends Table {
   /// Дата создания
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
+

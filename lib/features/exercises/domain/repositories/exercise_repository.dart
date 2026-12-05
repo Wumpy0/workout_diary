@@ -1,5 +1,7 @@
 import '../entities/exercise_entity.dart';
 
+import '../entities/exercise_search_criteria.dart';
+
 /// Абстрактный репозиторий для работы с упражнениями
 /// Определяет контракт для data слоя
 abstract class ExerciseRepository {
@@ -8,6 +10,10 @@ abstract class ExerciseRepository {
 
   /// Следить за изменениями всех упражнений в реальном времени
   Stream<List<ExerciseEntity>> watchAllExercises();
+
+  /// Получить упражнения по фильтру
+  Stream<List<ExerciseEntity>> watchExercisesByCriteria(
+    ExerciseSearchCriteria criteria);
 
   /// Получить упражнения по группе мышц
   Future<List<ExerciseEntity>> getExercisesByMuscleGroup(String muscleGroup);

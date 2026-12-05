@@ -1,11 +1,12 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_app/core/database/app_database.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('completing a workout saves its duration in whole minutes', () async {
-    final db = AppDatabase(NativeDatabase.memory());
+    final db = AppDatabase.inMemory();
     addTearDown(db.close);
 
     final createdAt = DateTime.utc(2026, 11, 29);
@@ -20,3 +21,4 @@ void main() {
     expect(await db.getCurrentWorkout(), isNull);
   });
 }
+
