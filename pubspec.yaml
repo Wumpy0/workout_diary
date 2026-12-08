@@ -21,6 +21,7 @@ dependencies:
 
   # ── Утилиты и форматирование ──────────────────────────────────────
   intl: ^0.20.2
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -36,6 +37,7 @@ flutter:
   assets:
     - assets/exercises_v2.json
     - assets/muscle_maps/
+    - assets/icons/navigation/
 
   # fonts:
   #   - family: Roboto
