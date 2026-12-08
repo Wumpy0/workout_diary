@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Огоньки серии тренировок</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050505;color:#f2f1f5;font:15px "Segoe UI",sans-serif}
+main{width:min(100%,744px);margin:auto;padding:36px 24px}
+h1{font-size:30px;margin:0 0 6px}
+p{margin:0;color:#a8a6b2}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 0;padding:0;list-style:none}
+.gallery li{background:#101014;border:1px solid #29282f;border-radius:18px;text-align:center;padding:17px 8px}
+h2{font-size:15px;margin:9px 0 4px}
+.gallery p{font-size:12px}
+.flame{display:block;width:60px;height:68px;margin:auto;overflow:visible}
+.flame text{font:800 21px "Segoe UI",sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+@media(max-width:540px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+  <h1>Серия тренировок</h1>
+  <p>Огонёк меняется с ростом серии. Число внутри — недели подряд.</p>
+  <ol class="gallery"></ol>
+</main>
+<script>
+const levels = [
+  {
+    weeks: 1, title: 'Лавандовый', top: '#a989e5', bottom: '#e4d1ff', ink: '#27163d',
+    outline: 'M30 7C30 19 47 25 48 41C49 53 41 61 30 61C19 61 12 54 12 43C12 34 17 28 21 24C20 29 21 32 23 34C22 23 28 17 30 7Z',
+    detail: 'M15 45Q16 56 24 57Q19 53 18 45Z'
+  },
+  {
+    weeks: 2, title: 'Сиреневый', top: '#8d51cc', bottom: '#e7b6fc', ink: '#2c123e',
+    outline: 'M31 4C35 15 31 19 40 27C43 23 43 20 42 17C51 26 52 34 52 42C52 54 42 61 30 61C18 61 9 54 9 44C9 35 15 30 18 24C18 30 19 32 22 34C21 22 29 16 31 4Z',
+    detail: 'M13 44C13 39 15 36 18 34C18 41 22 42 21 47C20 51 18 54 20 57C15 54 13 50 13 44Z'
+  },
+  {
+    weeks: 4, title: 'Персиковый', top: '#f37c82', bottom: '#ffcb9c', ink: '#481e21',
+    outline: 'M35 3C30 15 34 20 41 24C42 26 45 30 46 33C48 30 49 27 48 24C54 30 55 38 53 44C51 55 42 61 30 61C17 61 8 53 8 43C8 36 13 29 19 25C16 33 18 37 21 39C20 30 23 25 27 19C30 15 32 9 35 3Z',
+    detail: 'M12 43Q13 35 18 31Q15 40 21 43Q19 51 24 57Q12 54 12 43ZM42 11Q46 14 45 19Q42 18 42 11Z'
+  },
+  {
+    weeks: 8, title: 'Янтарный', top: '#ff942d', bottom: '#ffe2a1', ink: '#452005',
+    outline: 'M27 3C28 15 42 15 43 29C47 27 47 24 47 21C51 24 55 33 55 42C55 54 45 62 30 62C16 62 7 54 7 44C7 35 14 26 18 24C17 29 18 34 21 35C17 22 25 14 27 3Z',
+    detail: 'M10 15L12 20L17 22L12 24L10 29L8 24L3 22L8 20ZM48 5L50 9L54 11L50 13L48 17L46 13L42 11L46 9ZM9 45Q13 52 20 51Q24 58 30 59Q16 60 9 45Z'
+  },
+  {
+    weeks: 12, title: 'Алый', top: '#ee434e', bottom: '#fb916e', ink: '#2e070d',
+    outline: 'M34 2C29 10 34 16 40 20C45 23 47 30 47 33C51 32 53 28 52 23C58 32 58 43 54 49C49 59 39 63 29 63C15 63 5 54 5 43C5 32 11 22 18 18C15 25 17 31 20 32C18 19 24 10 34 2Z',
+    detail: 'M9 35Q10 51 23 56L30 62Q14 61 8 51Q5 43 9 35ZM52 37Q56 51 40 59L45 51Q52 47 52 37ZM22 7L24 0L26 5L23 10Z'
+  },
+  {
+    weeks: 24, title: 'Рубиновый', top: '#ff467d', bottom: '#c11142', ink: '#fff2f7',
+    outline: 'M33 2L38 15L48 24L49 33L55 26L57 43L49 55L39 62H21L11 56L4 44L8 32L17 23L17 34L22 27L23 16Z',
+    detail: 'M33 2L34 20L23 16ZM34 20L48 24L49 33ZM4 44L18 37L13 49L21 62L11 56ZM57 43L44 36L49 50L39 62L49 55ZM34 20L28 34L18 37L22 27ZM48 13L51 8L54 13L51 18Z',
+    core: 'M18 37L28 34L44 36L49 50L39 59H22L13 49Z'
+  }
+];
+
+document.querySelector('.gallery').innerHTML = levels.map(level => {
+  const {weeks, title, top, bottom, ink, outline, detail, core} = level;
+  return `<li>
+    <svg class="flame" viewBox="0 0 60 68" aria-hidden="true">
+      <defs><linearGradient id="flame-${weeks}" x2="0%" y2="100%"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
+      <path fill="url(#flame-${weeks})" d="${outline}"/>
+      <path fill="#fff" opacity=".34" d="${detail}"/>
+      ${core ? `<path fill="#88062c" d="${core}"/>` : ''}
+      <text x="30" y="52" fill="${ink}">${weeks}</text>
+    </svg>
+    <h2>${title}</h2>
+    <p>От ${weeks} ${weeks === 1 ? 'недели' : 'недель'}</p>
+  </li>`;
+}).join('');
+</script>
+</html>

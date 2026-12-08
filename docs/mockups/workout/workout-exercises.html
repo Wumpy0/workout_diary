@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Экран «Упражнения» — утверждённый макет</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1d;color:#f2f1f5;font:15px "Segoe UI",sans-serif;min-height:100dvh;display:grid;place-items:center}
+.phone{width:min(376px,100%);height:min(780px,100dvh);background:#050505;border:1px solid #36363c;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:46px;flex:none;display:flex;justify-content:space-between;padding:15px 25px 0;font-size:12px}
+.bottom{position:absolute;inset:auto 0 0;padding:0 12px 30px;pointer-events:none}
+.bottom::before{content:"";position:absolute;inset:-110px 0 0;background:linear-gradient(transparent,#050505b3 52%,#050505 96%)}
+.bottom nav{position:relative}
+nav .current .dumbbell{stroke-width:2}
+nav{display:flex;justify-content:space-around;color:#9f9da8}
+nav span{display:grid;place-items:center;width:44px;height:23px}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+nav .muted svg,nav .current svg{stroke-width:.85}
+nav .dumbbell{width:28px;stroke-width:2;stroke-linecap:butt}
+nav .current{position:relative;color:#e2c9fb;background:radial-gradient(ellipse,#d8bbfa35,transparent 70%)}
+.current svg{filter:drop-shadow(0 0 7px #b58ade)}
+.gesture{position:absolute;bottom:7px;left:calc(50% - 48px);width:96px;height:4px;background:#48484e;border-radius:5px}
+@media(max-width:420px){.phone{border:0;border-radius:0}}
+h1{margin:12px 28px 11px;font-size:30px;font-weight:650}
+.search{display:flex;align-items:center;gap:9px;min-height:47px;margin:0 24px;padding:0 12px;border:1px solid #2d2c34;border-radius:14px;background:#0e0e12;color:#aaa8b3}
+.search svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.search input{min-width:0;width:100%;border:0;background:transparent;color:#f2f1f5;font:inherit;outline:0}
+.search input::placeholder{color:#aaa8b3}
+.search:focus-within,button:focus-visible{outline:2px solid #d5b9fc;outline-offset:2px}
+button{color:inherit;font:inherit;cursor:pointer}
+.filters{display:flex;align-self:center;gap:3px;margin:9px 0 7px;padding:3px;border:1px solid #2d2c34;border-radius:30px;background:#111114}
+.filters button{min-width:113px;min-height:33px;padding:0 10px;border:0;border-radius:22px;background:transparent;color:#b9b7c3;font-size:13px}
+.filters button[aria-pressed="true"]{background:#282830;color:#f2f1f5}
+.catalog{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:0 24px 150px;scroll-padding-bottom:150px}
+.catalog ul{list-style:none;padding:0;margin:0}
+.exercise{display:grid;grid-template-columns:42px minmax(0,1fr) 12px;align-items:center;gap:23px;min-height:75px;padding:0 2px}
+.exercise img{width:40px;height:45px;object-fit:contain}
+.exercise strong{display:block;font-size:16px;font-weight:650}
+.exercise small{display:block;margin-top:3px;color:#a8a6b2;font-size:13px}
+.chevron{width:12px;height:12px;color:#a8a6b2;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.empty{margin:20px 2px;color:#aaa8b3}
+.more{position:absolute;z-index:1;left:50%;bottom:89px;transform:translateX(-50%);display:grid;place-items:center;width:49px;height:49px;padding:0;border:1px solid #393840;border-radius:50%;background:#1b1b20}
+.more svg{width:24px;height:24px;fill:currentColor}
+</style>
+<!-- Утверждённый макет экрана «Упражнения». -->
+<main class="phone">
+  <div class="status" aria-hidden="true"><span>10:30</span><span>▮▮▮ ▰</span></div>
+  <h1>Упражнения</h1>
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+    <input type="search" aria-label="Поиск упражнений" placeholder="Поиск упражнений">
+  </label>
+  <div class="filters" role="group" aria-label="Список упражнений">
+    <button type="button" aria-pressed="true" data-filter="recent">Недавние</button>
+    <button type="button" aria-pressed="false" data-filter="templates">Шаблоны</button>
+  </div>
+  <div class="catalog">
+    <ul aria-label="Упражнения"></ul>
+    <p class="empty" role="status" hidden>Упражнения не найдены</p>
+  </div>
+  <button type="button" class="more" aria-label="Дополнительные действия">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+  </button>
+  <div class="bottom">
+    <nav aria-label="Нижняя навигация">
+      <span class="muted" aria-label="Главная"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 18 7-7 6 4 9-11"/></svg></span>
+      <span class="current" aria-label="Тренировки" aria-current="page"><svg class="dumbbell" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 12h24M2 7v10M6 4v16M22 4v16M26 7v10"/></svg></span>
+      <span class="muted" aria-label="Профиль"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M3 21a9 8 0 0 1 18 0"/></svg></span>
+    </nav>
+  </div>
+  <div class="gesture" aria-hidden="true"></div>
+</main>
+<script>
+  const exercises = [
+    {name: 'Жим гантелей', group: 'Грудь', image: 'chest', template: true},
+    {name: 'Тяга верхнего блока', group: 'Спина', image: 'back'},
+    {name: 'Приседания', group: 'Квадрицепс', image: 'quadriceps', template: true},
+    {name: 'Жим гантелей сидя', group: 'Плечи', image: 'shoulders', template: true},
+    {name: 'Сгибание рук', group: 'Бицепс', image: 'biceps'},
+    {name: 'Разгибание рук', group: 'Трицепс', image: 'triceps'},
+    {name: 'Разведение гантелей', group: 'Плечи', image: 'shoulders'}
+  ];
+  const catalog = document.querySelector('.catalog');
+  const list = catalog.querySelector('ul');
+  const empty = catalog.querySelector('.empty');
+  const search = document.querySelector('.search input');
+  const filters = document.querySelectorAll('[data-filter]');
+
+  function renderExercises() {
+    const term = search.value.trim().toLocaleLowerCase('ru');
+    const templateOnly = document.querySelector('[data-filter="templates"]').ariaPressed === 'true';
+    const matches = exercises.filter(({name, group, template}) =>
+      (!templateOnly || template) && (name + ' ' + group).toLocaleLowerCase('ru').includes(term));
+    list.innerHTML = matches.map(({name, group, image}) => `
+      <li class="exercise">
+        <img src="../../assets/muscle_maps/${image}.png" alt="">
+        <span><strong>${name}</strong><small>${group}</small></span>
+        <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 3 3 3-3 3"/></svg>
+      </li>`).join('');
+    empty.hidden = matches.length > 0;
+    catalog.scrollTop = 0;
+  }
+
+  search.addEventListener('input', renderExercises);
+  filters.forEach(button => button.addEventListener('click', () => {
+    filters.forEach(filter => { filter.ariaPressed = String(filter === button); });
+    renderExercises();
+  }));
+  renderExercises();
+</script>
+</html>

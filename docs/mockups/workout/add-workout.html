@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Добавить тренировку — макет</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1d;color:#f2f1f5;font:15px "Segoe UI",sans-serif;min-height:100dvh;display:grid;place-items:center}
+.phone{width:min(376px,100%);height:min(780px,100dvh);background:#050505;border:1px solid #36363c;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:46px;flex:none;display:flex;justify-content:space-between;padding:15px 25px 0;font-size:12px}
+.gesture{position:absolute;bottom:7px;left:calc(50% - 48px);width:96px;height:4px;background:#48484e;border-radius:5px}
+@media(max-width:420px){.phone{border:0;border-radius:0}}
+.search{display:flex;align-items:center;gap:9px;min-height:47px;margin:0 24px;padding:0 12px;border:1px solid #2d2c34;border-radius:14px;background:#0e0e12;color:#aaa8b3}
+.search svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.search input{min-width:0;width:100%;border:0;background:transparent;color:#f2f1f5;font:inherit;outline:0}
+.search input::placeholder{color:#aaa8b3}
+.search:focus-within,button:focus-visible{outline:2px solid #d5b9fc;outline-offset:2px}
+.catalog ul{list-style:none;padding:0;margin:0}
+.empty{margin:20px 2px;color:#aaa8b3}
+header{display:grid;grid-template-columns:45px minmax(0,1fr) 45px;align-items:center;gap:12px;padding:6px 24px 24px}
+h1{margin:0;color:#f2f1f5;font-size:clamp(14px,4.8vw,18px);font-weight:650;line-height:1.2}
+.icon-button{display:grid;place-items:center;width:45px;height:45px;padding:0;border:1px solid #393840;border-radius:50%;background:#1b1b20;color:#f2f1f5;cursor:pointer}
+.icon-button.add{color:#d8baf9}
+.icon-button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.search{min-height:49px}
+.filters{display:grid;grid-template-columns:1fr 1.06fr;gap:10px;margin:16px 24px 17px}
+.filters label{position:relative;min-width:0}
+.filters select{appearance:none;width:100%;min-height:40px;padding:0 27px 0 15px;border:1px solid #2d2c34;border-radius:24px;background:#111114;color:#f2f1f5;font:inherit;font-size:13px;text-overflow:ellipsis;cursor:pointer;color-scheme:dark}
+.filters svg{position:absolute;top:50%;right:14px;width:10px;height:10px;transform:translateY(-50%);fill:none;stroke:#aaa8b3;stroke-linecap:round;pointer-events:none}
+select:focus-visible{outline:2px solid #d5b9fc;outline-offset:2px}
+.catalog{min-height:0;overflow:auto;scrollbar-width:none;padding:0 24px 28px}
+.exercise{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:14px;min-height:75px}
+.exercise img{justify-self:center;width:50px;height:55px;object-fit:contain}
+.exercise strong{display:block;font-size:16px;font-weight:650}
+.exercise small{display:block;margin-top:3px;color:#a8a6b2;font-size:13px}
+</style>
+<main class="phone">
+  <div class="status" aria-hidden="true"><span>10:30</span><span>▮▮▮ ▰</span></div>
+  <header>
+    <button class="icon-button" id="back" type="button" aria-label="Назад">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m7-7-7 7 7 7"/></svg>
+    </button>
+    <h1>Добавить тренировку</h1>
+    <button class="icon-button add" type="button" aria-label="Добавить">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+    </button>
+  </header>
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+    <input type="search" aria-label="Поиск упражнений" placeholder="Поиск упражнений">
+  </label>
+  <div class="filters" role="group" aria-label="Фильтры упражнений">
+    <label>
+      <select id="group" aria-label="Группа мышц"><option value="">Группа мышц</option></select>
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4"/></svg>
+    </label>
+    <label>
+      <select id="type" aria-label="Тип упражнения">
+        <option value="">Тип упражнения</option><option>Силовое</option><option>Кардио</option><option>Растяжка</option>
+      </select>
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4"/></svg>
+    </label>
+  </div>
+  <div class="catalog">
+    <ul aria-label="Упражнения"></ul>
+    <p class="empty" role="status" hidden>Упражнения не найдены</p>
+  </div>
+  <div class="gesture" aria-hidden="true"></div>
+</main>
+<script>
+  const exercises = [
+    {name: 'Жим гантелей', group: 'Грудь', type: 'Силовое', image: 'chest'},
+    {name: 'Тяга верхнего блока', group: 'Спина', type: 'Силовое', image: 'back'},
+    {name: 'Приседания', group: 'Квадрицепс', type: 'Силовое', image: 'quadriceps'},
+    {name: 'Жим гантелей сидя', group: 'Плечи', type: 'Силовое', image: 'shoulders'}
+  ];
+  const search = document.querySelector('.search input');
+  const groupFilter = document.querySelector('#group');
+  const typeFilter = document.querySelector('#type');
+  const list = document.querySelector('.catalog ul');
+  const empty = document.querySelector('.empty');
+
+  for (const group of new Set(exercises.map(exercise => exercise.group))) {
+    groupFilter.add(new Option(group));
+  }
+
+  function renderExercises() {
+    const term = search.value.trim().toLocaleLowerCase('ru');
+    const matches = exercises.filter(({name, group, type}) =>
+      name.toLocaleLowerCase('ru').includes(term) &&
+      (!groupFilter.value || group === groupFilter.value) &&
+      (!typeFilter.value || type === typeFilter.value));
+
+    list.innerHTML = matches.map(({name, group, type, image}) => `
+      <li class="exercise">
+        <img src="../../assets/muscle_maps/${image}.png" alt="">
+        <span><strong>${name}</strong><small>${group} · ${type}</small></span>
+      </li>`).join('');
+    empty.hidden = matches.length > 0;
+  }
+
+  search.addEventListener('input', renderExercises);
+  groupFilter.addEventListener('change', renderExercises);
+  typeFilter.addEventListener('change', renderExercises);
+  document.querySelector('#back').addEventListener('click', () => history.back());
+  renderExercises();
+</script>
+</html>

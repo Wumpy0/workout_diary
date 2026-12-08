@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 68" aria-hidden="true">
+  <defs><linearGradient id="flame-24" x2="0%" y2="100%"><stop stop-color="#ff467d"/><stop offset="1" stop-color="#c11142"/></linearGradient></defs>
+  <path fill="url(#flame-24)" d="M33 2L38 15L48 24L49 33L55 26L57 43L49 55L39 62H21L11 56L4 44L8 32L17 23L17 34L22 27L23 16Z"/>
+  <path fill="#fff" opacity=".34" d="M33 2L34 20L23 16ZM34 20L48 24L49 33ZM4 44L18 37L13 49L21 62L11 56ZM57 43L44 36L49 50L39 62L49 55ZM34 20L28 34L18 37L22 27ZM48 13L51 8L54 13L51 18Z"/>
+  <path fill="#88062c" d="M18 37L28 34L44 36L49 50L39 59H22L13 49Z"/>
+  
+</svg>

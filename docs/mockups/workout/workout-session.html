@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Экран тренировки с добавленными упражнениями</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1d;color:#f2f1f5;font:15px "Segoe UI",sans-serif;min-height:100dvh;display:grid;place-items:center}
+.phone{width:min(376px,100%);height:min(780px,100dvh);background:#050505;border:1px solid #36363c;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:46px;flex:none;display:flex;justify-content:space-between;padding:15px 25px 0;font-size:12px}
+h1{font-size:30px;font-weight:650;margin:12px 28px 17px}
+.feed{overflow:auto;scrollbar-width:none;padding:0 24px 24px;display:grid;gap:12px;align-content:start}
+.widget{border:1px solid #29282f;background:#101014;border-radius:18px;padding:17px}
+h2{font-size:16px;margin:0;font-weight:650}
+p{margin:5px 0 0;color:#a8a6b2;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kicker{font-size:12px;color:#cfbce9;margin-bottom:8px}
+.arrow{color:#cbb9e1;font-size:23px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;color:#aaa8b3;font-size:11px}
+.dot{width:24px;height:24px;display:grid;place-items:center;margin:0 auto 5px;border-radius:50%;background:#1d1c23;color:#9e9baa}
+.done{background:#332642;color:#e3cdfc}
+.today{border:1px solid #8e75a7;color:#e3cdfc}
+.bottom{position:absolute;inset:auto 0 0;padding:0 12px 30px;pointer-events:none}
+.bottom::before{content:"";position:absolute;inset:-110px 0 0;background:linear-gradient(transparent,#050505b3 52%,#050505 96%)}
+.bottom nav{position:relative}
+nav .current .dumbbell{stroke-width:2}
+nav{display:flex;justify-content:space-around;color:#9f9da8}
+nav span{display:grid;place-items:center;width:44px;height:23px}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+nav .muted svg,nav .current svg{stroke-width:.85}
+nav .dumbbell{width:28px;stroke-width:2;stroke-linecap:butt}
+nav .current{position:relative;color:#e2c9fb;background:radial-gradient(ellipse,#d8bbfa35,transparent 70%)}
+.current svg{filter:drop-shadow(0 0 7px #b58ade)}
+.gesture{position:absolute;bottom:7px;left:calc(50% - 48px);width:96px;height:4px;background:#48484e;border-radius:5px}
+@media(max-width:420px){.phone{border:0;border-radius:0}}
+h1{margin:0;font-size:30px}
+header{display:flex;align-items:center;justify-content:space-between;padding:7px 24px 6px 28px}
+button{color:inherit;font:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:2px solid #d5b9fc;outline-offset:2px}
+.complete,.new-exercise{display:grid;place-items:center;border-radius:50%}
+.complete{width:44px;height:44px;border:0;background:#1e1729;color:#dbc8f2;font-size:24px}
+.new-exercise{position:absolute;z-index:1;left:50%;bottom:89px;transform:translateX(-50%);width:49px;height:49px;padding:0;border:1px solid #393840;background:#1b1b20}
+.control-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.add-set .control-icon{width:12px;height:12px;flex:none}
+.exercises{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:0 24px 156px;scroll-padding-bottom:156px}
+summary{display:grid;grid-template-columns:42px minmax(0,1fr) 12px;align-items:center;gap:26px;min-height:75px;list-style:none;cursor:pointer;padding:0 2px}
+summary::-webkit-details-marker{display:none}
+summary img{display:block;width:40px;height:45px;object-fit:contain}
+summary strong{display:block;font-size:16px;font-weight:650}
+summary small{display:block;margin-top:3px;color:#a8a6b2;font-size:13px}
+.chevron{width:12px;height:12px;color:#a8a6b2;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+details[open] .chevron{transform:rotate(90deg)}
+.sets{display:grid;gap:5px;list-style:none;margin:0;padding:0}
+.sets li{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 2px 0 8px;font-variant-numeric:tabular-nums}
+.number{color:#aaa7b5;font-size:12px;min-width:16px;text-align:center}
+.set-value{display:flex;align-items:baseline;gap:6px;font-weight:600}
+.set-multiplier{color:#aaa7b5;font-size:12px;font-weight:400}
+.set-unit{color:#aaa7b5;font-size:12px}
+.add-set{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:3px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#dec9f6;font-size:13px;font-weight:600}
+.add-set .add-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#272131}
+.add-set:active{background:#211b28}
+.exercise-actions{margin:2px 0 10px;padding:8px 8px 3px;border-radius:13px;background:#101014}
+.set-tools{display:flex;margin-left:auto}
+.set-tool{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#aaa7b5}
+.set-tool:active{background:#24202d}
+.set-tool .control-icon{width:16px;height:16px;stroke-width:1.55}
+dialog{width:min(calc(100% - 32px),310px);border:1px solid #36323d;border-radius:16px;background:#17151e;color:#f2f1f5;padding:18px}
+dialog::backdrop{background:#000a}
+dialog h2{margin-bottom:14px}
+.edit-fields{display:flex;gap:10px}
+.edit-fields label{flex:1;min-width:0;font-size:13px;color:#c3bfcb}
+.edit-fields input{width:100%;margin-top:5px;padding:8px;border:1px solid #3a3544;border-radius:8px;background:#24202d;color:#f2f1f5;font:inherit}
+.edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.edit-actions button{min-height:44px;border:0;border-radius:8px;background:#24202d;padding:0 10px}
+</style>
+<!-- Утверждённый макет. Экран тренировки с добавленными упражнениями. -->
+<main class="phone">
+  <div class="status" aria-hidden="true"><span>10:30</span><span>▮▮▮ ▰</span></div>
+  <header>
+    <h1>Среда</h1>
+    <button class="complete" type="button" aria-label="Завершить тренировку"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.5 5.2 5.2L20 6.7"/></svg></button>
+  </header>
+  <div class="exercises" aria-label="Упражнения"></div>
+  <button class="new-exercise" type="button" aria-label="Добавить упражнение"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+  <div class="bottom">
+    <nav aria-label="Нижняя навигация">
+      <span class="muted" aria-label="Главная"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 18 7-7 6 4 9-11"/></svg></span>
+      <span class="current" aria-label="Тренировки" aria-current="page"><svg class="dumbbell" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 12h24M2 7v10M6 4v16M22 4v16M26 7v10"/></svg></span>
+      <span class="muted" aria-label="Профиль"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M3 21a9 8 0 0 1 18 0"/></svg></span>
+    </nav>
+  </div>
+  <div class="gesture" aria-hidden="true"></div>
+</main>
+<dialog id="edit-set" aria-labelledby="edit-set-title">
+  <form>
+    <h2 id="edit-set-title">Редактировать подход</h2>
+    <div class="edit-fields">
+      <label>Вес, кг<input name="weight" type="number" min="0" step="any" required></label>
+      <label>Повторы<input name="reps" type="number" min="1" step="1" required></label>
+    </div>
+    <div class="edit-actions">
+      <button type="button" id="cancel-edit">Отмена</button>
+      <button type="submit">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  const exercises = [
+    {name: "Жим гантелей", muscle: "chest", sets: [[10, 12], [12, 10]]},
+    {name: "Тяга верхнего блока", muscle: "back", sets: [[10, 20], [20, 15]], open: true},
+    {name: "Приседания", muscle: "quadriceps", sets: [[30, 12], [40, 10], [40, 10]]},
+    {name: "Жим гантелей сидя", muscle: "shoulders", sets: [[8, 12], [10, 10]]},
+    {name: "Сгибание рук", muscle: "biceps", sets: [[8, 12], [10, 10]]},
+    {name: "Разгибание рук", muscle: "triceps", sets: [[10, 12], [12, 10]]},
+    {name: "Разведение гантелей", muscle: "shoulders", sets: [[6, 15], [8, 12]]}
+  ];
+  const chevron = '<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 3 3 3-3 3"/></svg>';
+  const editIcon = '<svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M4 20l4.8-1 11-11a1.7 1.7 0 0 0 0-2.4l-1.4-1.4a1.7 1.7 0 0 0-2.4 0l-11 11z"/></svg>';
+  const deleteIcon = '<svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
+  function renderExercises() {
+    document.querySelector('.exercises').innerHTML = exercises.map((exercise, exerciseIndex) => `
+    <details data-exercise="${exerciseIndex}" ${exercise.open ? 'open' : ''}>
+      <summary>
+        <img src="../../assets/muscle_maps/${exercise.muscle}.png" alt="">
+        <span><strong>${exercise.name}</strong><small>${exercise.sets.length} ${{one: "подход", few: "подхода", many: "подходов"}[new Intl.PluralRules("ru").select(exercise.sets.length)]}</small></span>
+        ${chevron}
+      </summary>
+      <div class="exercise-actions">
+        <ol class="sets">${exercise.sets.map(([weight, reps], index) => `<li><span class="number" aria-hidden="true">${index + 1}</span><span class="set-value"><span>${weight} <small class="set-unit">кг</small></span><span class="set-multiplier" aria-hidden="true">×</span><span>${reps} <small class="set-unit">повт.</small></span></span><span class="set-tools"><button class="set-tool" type="button" data-edit="${index}" aria-label="Редактировать подход ${index + 1}">${editIcon}</button><button class="set-tool" type="button" data-delete="${index}" aria-label="Удалить подход ${index + 1}">${deleteIcon}</button></span></li>`).join('')}</ol>
+        <button class="add-set" type="button"><span class="add-icon" aria-hidden="true"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Добавить подход</button>
+      </div>
+    </details>`).join('');
+  }
+
+  const exerciseList = document.querySelector('.exercises');
+  const dialog = document.querySelector('#edit-set');
+  const form = dialog.querySelector('form');
+  let editing;
+
+  renderExercises();
+  exerciseList.addEventListener('click', event => {
+    const button = event.target.closest('.set-tool');
+    if (!button) return;
+    exerciseList.querySelectorAll('details').forEach(section => {
+      exercises[section.dataset.exercise].open = section.open;
+    });
+    const exercise = exercises[button.closest('details').dataset.exercise];
+    if ('delete' in button.dataset) {
+      exercise.sets.splice(Number(button.dataset.delete), 1);
+      renderExercises();
+      return;
+    }
+    editing = exercise.sets[Number(button.dataset.edit)];
+    [form.elements.weight.value, form.elements.reps.value] = editing;
+    dialog.showModal();
+  });
+  document.querySelector('#cancel-edit').addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    editing[0] = form.elements.weight.valueAsNumber;
+    editing[1] = form.elements.reps.valueAsNumber;
+    dialog.close();
+    renderExercises();
+  });
+</script>
+</html>
+
