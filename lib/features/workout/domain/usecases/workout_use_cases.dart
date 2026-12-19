@@ -1,3 +1,4 @@
+export 'add_exercise_with_first_set_use_case.dart';
 export 'complete_workout_use_case.dart';
 export 'get_active_workout_use_case.dart';
 export 'get_workout_by_id_use_case.dart';

@@ -1,5 +1,5 @@
 /// Сущность подхода (сета)
-/// 
+///
 /// Представляет один подход упражнения (например: 5 повторений × 80 кг).
 class SetEntity {
   final int setId;
@@ -33,18 +33,18 @@ class SetEntity {
     String? notes,
     int? order,
   }) =>
-    SetEntity(
-      setId: setId ?? this.setId,
-      workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
-      weight: weight ?? this.weight,
-      reps: reps ?? this.reps,
-      volume: volume ?? this.volume,
-      restTime: restTime ?? this.restTime,
-      notes: notes ?? this.notes,
-      order: order ?? this.order,
-    );
+      SetEntity(
+        setId: setId ?? this.setId,
+        workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
+        weight: weight ?? this.weight,
+        reps: reps ?? this.reps,
+        volume: volume ?? this.volume,
+        restTime: restTime ?? this.restTime,
+        notes: notes ?? this.notes,
+        order: order ?? this.order,
+      );
 
   @override
   String toString() =>
-    'SetEntity(id: $setId, exercise: $workoutExerciseId, weight: ${weight}kg, reps: $reps, volume: $volume)';
+      'SetEntity(id: $setId, exercise: $workoutExerciseId, weight: ${weight}kg, reps: $reps, volume: $volume)';
 }

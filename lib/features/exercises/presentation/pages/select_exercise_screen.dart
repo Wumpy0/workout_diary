@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/providers/exercise_domain_providers.dart';
 import '../../domain/entities/exercise_search_criteria.dart';
+import '../../domain/providers/exercise_domain_providers.dart';
+import 'muscle_images.dart';
 import '../providers/exercise_presentation_providers.dart';
-import '../../../workout/presentation/widgets/dialogs.dart';
+import '../widgets/add_new_exercise_dialog.dart';
 
 class SelectExerciseScreen extends ConsumerStatefulWidget {
   const SelectExerciseScreen({super.key});
@@ -231,7 +232,7 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
                                 itemBuilder: (context, index) {
                                   final exercise = exercises[index];
                                   final image =
-                                      _muscleImages[exercise.muscleGroup];
+                                      muscleImages[exercise.muscleGroup];
                                   return ListTile(
                                     contentPadding: EdgeInsets.zero,
                                     leading: SizedBox(
@@ -297,20 +298,3 @@ class _FilterLabel extends StatelessWidget {
     );
   }
 }
-
-const _muscleImages = {
-  'Бицепс': 'biceps',
-  'Голень': 'lower_leg',
-  'Грудь': 'chest',
-  'Задняя поверхность бедра': 'hamstrings',
-  'Квадрицепс': 'quadriceps',
-  'Отводящие мышцы бедра': 'hip_abductors',
-  'Плечи': 'shoulders',
-  'Предплечья': 'forearms',
-  'Пресс': 'abs',
-  'Приводящие мышцы бедра': 'hip_adductors',
-  'Спина': 'back',
-  'Трицепс': 'triceps',
-  'Шея': 'neck',
-  'Ягодицы': 'glutes',
-};

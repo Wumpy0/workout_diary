@@ -1,0 +1,16 @@
+const muscleImages = {
+  'Бицепс': 'biceps',
+  'Голень': 'lower_leg',
+  'Грудь': 'chest',
+  'Задняя поверхность бедра': 'hamstrings',
+  'Квадрицепс': 'quadriceps',
+  'Отводящие мышцы бедра': 'hip_abductors',
+  'Плечи': 'shoulders',
+  'Предплечья': 'forearms',
+  'Пресс': 'abs',
+  'Приводящие мышцы бедра': 'hip_adductors',
+  'Спина': 'back',
+  'Трицепс': 'triceps',
+  'Шея': 'neck',
+  'Ягодицы': 'glutes',
+};

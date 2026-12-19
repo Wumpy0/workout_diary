@@ -3,26 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../exercises/domain/entities/exercise_entity.dart';
+import '../../../exercises/presentation/pages/select_exercise_screen.dart';
+import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
+import '../../../history/presentation/providers/history_providers.dart';
+import '../../../sets/domain/entities/set_entity.dart';
+import '../../../sets/domain/providers/set_domain_providers.dart';
+import '../../../sets/presentation/pages/set_form_screen.dart';
 import '../../domain/entities/workout_entity.dart';
 import '../../domain/entities/workout_exercise_entity.dart';
 import '../../domain/providers/workout_domain_providers.dart';
-import '../../../exercises/domain/entities/exercise_entity.dart';
-import '../../../exercises/domain/providers/exercise_domain_providers.dart';
-import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
 import '../providers/workout_presentation_providers.dart';
-import '../../../../core/providers/database_providers.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/expandable_exercise_widget.dart';
-import '../../../exercises/presentation/pages/select_exercise_screen.dart';
-import '../../../history/presentation/providers/history_providers.dart';
-// WorkoutWithDetails moved into `WorkoutEntity.workoutExercises`
 
 class AddWorkoutScreen extends ConsumerWidget {
   const AddWorkoutScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentWorkoutAsync = ref.watch(currentWorkoutProvider);
+    final currentWorkoutAsync = ref.watch(currentWorkoutWithDetailsProvider);
 
     return currentWorkoutAsync.when(
       loading: () => const Scaffold(
@@ -30,7 +29,10 @@ class AddWorkoutScreen extends ConsumerWidget {
       ),
       error: (err, stack) => Scaffold(
         body: Center(
-          child: Text('Ошибка: $err'),
+          child: TextButton(
+              onPressed: () =>
+                  ref.invalidate(currentWorkoutWithDetailsProvider),
+              child: const Text('Не удалось загрузить тренировку. Повторить')),
         ),
       ),
       data: (currentWorkout) {
@@ -52,126 +54,50 @@ class _AddWorkoutContent extends ConsumerStatefulWidget {
 }
 
 class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
-  List<WorkoutExerciseEntity> _workoutExercises = [];
+  List<WorkoutExerciseEntity> get _workoutExercises =>
+      widget.currentWorkout?.workoutExercises ?? const [];
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.currentWorkout != null) {
-      _loadWorkoutExercises();
-    }
-  }
-
-  Future<void> _loadWorkoutExercises() async {
-    if (widget.currentWorkout == null) return;
-
-    try {
-      final getWorkoutWithDetailsUseCase = ref.read(getWorkoutWithDetailsUseCaseProvider);
-      final workout = await getWorkoutWithDetailsUseCase(
-        widget.currentWorkout!.workoutId,
-      );
-
-      if (workout == null) {
-        _showErrorSnackBar('Тренировка не найдена');
-        return;
-      }
-
-      if (mounted) {
-        setState(() => _workoutExercises = workout.workoutExercises ?? []);
-      }
-    } catch (e) {
-      _showErrorSnackBar('Ошибка при загрузке упражнений');
-    }
-  }
-
-  Future<void> _addExerciseToWorkout(ExerciseEntity exercise) async {
-    int workoutId = widget.currentWorkout?.workoutId ?? 0;
-
-    if (workoutId == 0) {
-      try {
-        final db = ref.read(databaseProvider);
-        workoutId = await db.createWorkout();
-        ref.invalidate(currentWorkoutProvider);
-      } catch (e) {
-        _showErrorSnackBar('Ошибка при создании тренировки');
-        return;
-      }
-    }
-
-    final setData = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (context) => AddExerciseToWorkoutDialog(exercise: exercise),
+  Future<void> _openSetForm(ExerciseEntity exercise,
+      {WorkoutExerciseEntity? item, SetEntity? initialSet}) async {
+    final result = await Navigator.push<SetFormData>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => SetFormScreen(
+                exercise: exercise,
+                sets: item?.sets ?? const [],
+                initialSet: initialSet,
+                onSave: (data) async {
+                  if (initialSet != null) {
+                    await ref.read(updateSetUseCaseProvider)(
+                      set: initialSet,
+                      weight: data.weight,
+                      reps: data.reps,
+                      restTime: data.restTime,
+                      notes: data.notes,
+                    );
+                  } else if (item != null) {
+                    await ref.read(addSetUseCaseProvider)(
+                      workoutExerciseId: item.workoutExerciseId,
+                      weight: data.weight,
+                      reps: data.reps,
+                      restTime: data.restTime,
+                      notes: data.notes,
+                    );
+                  } else {
+                    await ref.read(addExerciseWithFirstSetUseCaseProvider)(
+                      workoutId: widget.currentWorkout?.workoutId,
+                      exerciseId: exercise.exerciseId,
+                      weight: data.weight,
+                      reps: data.reps,
+                      restTime: data.restTime,
+                      notes: data.notes,
+                    );
+                  }
+                },
+              )),
     );
-
-    if (setData != null && mounted) {
-      try {
-        final db = ref.read(databaseProvider);
-
-        final workoutExerciseId = await db.addExerciseToWorkout(
-          workoutId: workoutId,
-          exerciseId: exercise.exerciseId,
-        );
-
-        await db.addSet(
-          workoutExerciseId: workoutExerciseId,
-          weight: setData['weight'] as double,
-          reps: setData['reps'] as int,
-          restTime: setData['restTime'] as int,
-          notes: setData['notes'] as String,
-        );
-
-        await _loadWorkoutExercises();
-      } catch (e) {
-        _showErrorSnackBar('Ошибка при добавлении упражнения');
-      }
-    }
-  }
-
-  Future<void> _addSetToExercise(int workoutExerciseId) async {
-    late final WorkoutExerciseEntity workoutExercise;
-
-    try {
-      workoutExercise = _workoutExercises.firstWhere(
-        (e) => e.workoutExerciseId == workoutExerciseId,
-      );
-    } catch (_) {
-      _showErrorSnackBar('Упражнение не найдено');
-      return;
-    }
-
-    try {
-      final getExerciseByIdUseCase = ref.read(getExerciseByIdUseCaseProvider);
-      final exercise = await getExerciseByIdUseCase(
-        workoutExercise.exerciseId,
-      );
-
-      if (exercise == null) {
-        _showErrorSnackBar('Упражнение не найдено');
-        return;
-      }
-
-      final setData = await showDialog<Map<String, dynamic>>(
-        context: context,
-        builder: (context) => AddSetDialog(exercise: exercise),
-      );
-
-      if (setData != null && mounted) {
-        try {
-          final db = ref.read(databaseProvider);
-          await db.addSet(
-            workoutExerciseId: workoutExerciseId,
-            weight: setData['weight'] as double,
-            reps: setData['reps'] as int,
-            restTime: setData['restTime'] as int,
-            notes: setData['notes'] as String,
-          );
-          await _loadWorkoutExercises();
-        } catch (e) {
-          _showErrorSnackBar('Ошибка при добавлении подхода');
-        }
-      }
-    } catch (e) {
-      _showErrorSnackBar('Ошибка при загрузке упражнения');
+    if (result != null && mounted) {
+      ref.invalidate(currentWorkoutWithDetailsProvider);
     }
   }
 
@@ -186,8 +112,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       await completeWorkoutUseCase(widget.currentWorkout!.workoutId);
 
       if (mounted) {
-        setState(() => _workoutExercises = []);
-        ref.invalidate(currentWorkoutProvider);
+        ref.invalidate(currentWorkoutWithDetailsProvider);
         // Инвалидируем кэш истории, чтобы новая завершённая тренировка отобразилась
         ref.invalidate(workoutsByMonthProvider);
 
@@ -200,7 +125,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
         );
       }
     } catch (e) {
-      _showErrorSnackBar('Ошибка при сохранении тренировки');
+      if (mounted) _showErrorSnackBar('Ошибка при сохранении тренировки');
     }
   }
 
@@ -242,7 +167,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
               padding: const EdgeInsets.all(AppConstants.paddingXLarge),
               decoration: BoxDecoration(
                 color: context.themeColors.accentColor
-                    .withOpacity(AppConstants.opacityMedium),
+                    .withValues(alpha: AppConstants.opacityMedium),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -291,9 +216,9 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
             return ExpandableExerciseWidget(
               exercise: exercise,
               sets: item.sets ?? const [],
-              onAddSet: () => _addSetToExercise(
-                item.workoutExerciseId,
-              ),
+              onAddSet: () => _openSetForm(exercise, item: item),
+              onEditSet: (set) =>
+                  _openSetForm(exercise, item: item, initialSet: set),
               onRemoveExercise: () {},
             );
           },
@@ -343,7 +268,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
                 );
 
                 if (result != null && mounted) {
-                  await _addExerciseToWorkout(result);
+                  await _openSetForm(result);
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -361,8 +286,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
                   const SizedBox(width: AppConstants.paddingSmall),
                   const Text(
                     'Добавить упражнение',
-                    style: TextStyle(
-                        fontSize: AppConstants.fontSizeMedium),
+                    style: TextStyle(fontSize: AppConstants.fontSizeMedium),
                   ),
                 ],
               ),

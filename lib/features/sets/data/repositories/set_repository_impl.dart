@@ -16,8 +16,8 @@ class SetRepositoryImpl implements SetRepository {
   @override
   Stream<List<SetEntity>> watchSetsForExercise(int workoutExerciseId) =>
       _database.watchSetsForExercise(workoutExerciseId).map(
-        (sets) => sets.map(_setDataToEntity).toList(),
-      );
+            (sets) => sets.map(_setDataToEntity).toList(),
+          );
 
   @override
   Future<int> addSetToExercise({
@@ -40,30 +40,29 @@ class SetRepositoryImpl implements SetRepository {
       _database.updateSet(_entityToSetData(set));
 
   @override
-  Future<int> deleteSet(int setId) =>
-      _database.deleteSet(setId);
+  Future<int> deleteSet(int setId) => _database.deleteSet(setId);
 
   /// Преобразовать SetData из БД в SetEntity
   SetEntity _setDataToEntity(SetData data) => SetEntity(
-    setId: data.setId,
-    workoutExerciseId: data.workoutExerciseId,
-    weight: data.weight,
-    reps: data.reps,
-    volume: data.volume,
-    restTime: data.restTime,
-    notes: data.notes,
-    order: data.order,
-  );
+        setId: data.setId,
+        workoutExerciseId: data.workoutExerciseId,
+        weight: data.weight,
+        reps: data.reps,
+        volume: data.volume,
+        restTime: data.restTime,
+        notes: data.notes,
+        order: data.order,
+      );
 
   /// Преобразовать SetEntity в SetData для БД
   SetData _entityToSetData(SetEntity entity) => SetData(
-    setId: entity.setId,
-    workoutExerciseId: entity.workoutExerciseId,
-    weight: entity.weight,
-    reps: entity.reps,
-    volume: entity.volume,
-    restTime: entity.restTime,
-    notes: entity.notes,
-    order: entity.order,
-  );
+        setId: entity.setId,
+        workoutExerciseId: entity.workoutExerciseId,
+        weight: entity.weight,
+        reps: entity.reps,
+        volume: entity.volume,
+        restTime: entity.restTime,
+        notes: entity.notes,
+        order: entity.order,
+      );
 }

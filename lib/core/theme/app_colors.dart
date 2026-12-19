@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 /// Используется обеими темами (светлой и тёмной)
 class AppColors {
   static const Color white = Colors.white;
+  static const Color black = Colors.black;
   static const Color gray400 = Color(0xFFBDBDBD);
   static const Color gray500 = Colors.grey;
   static const Color gray600 = Color(0xFF757575);
@@ -131,6 +132,13 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
   final Color contrastBorderColor;
 
   final Color accentColor;
+
+  Color get edgeFadeColor => backgroundColor.computeLuminance() < 0.5
+      ? AppColors.black
+      : backgroundColor;
+
+  Color get accentSurfaceColor => accentColor.withAlpha(30);
+  Color get accentBorderColor => accentColor.withAlpha(90);
   final Color onAccentColor;
   final Color successColor;
   final Color errorColor;

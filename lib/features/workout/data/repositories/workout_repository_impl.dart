@@ -8,16 +8,38 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
   WorkoutRepositoryImpl({required AppDatabase database}) : _database = database;
 
   @override
+  Future<int> addExerciseWithFirstSet({
+    required int? workoutId,
+    required int exerciseId,
+    required double weight,
+    required int reps,
+    required int restTime,
+    required String notes,
+  }) =>
+      _database.transaction(() async {
+        final id = workoutId ?? await _database.createWorkout();
+        final entryId = await _database.addExerciseToWorkout(
+          workoutId: id,
+          exerciseId: exerciseId,
+        );
+        return _database.addSet(
+            workoutExerciseId: entryId,
+            weight: weight,
+            reps: reps,
+            restTime: restTime,
+            notes: notes);
+      });
+
+  @override
   Future<List<WorkoutEntity>> getWorkouts() async {
     final workouts = await _database.getWorkouts();
     return workouts.map(_workoutDataToEntity).toList();
   }
 
   @override
-  Stream<List<WorkoutEntity>> watchWorkouts() =>
-    _database.watchWorkouts().map(
-      (workouts) => workouts.map(_workoutDataToEntity).toList(),
-    );
+  Stream<List<WorkoutEntity>> watchWorkouts() => _database.watchWorkouts().map(
+        (workouts) => workouts.map(_workoutDataToEntity).toList(),
+      );
 
   @override
   Future<WorkoutEntity?> getWorkoutById(int workoutId) async {
@@ -49,11 +71,11 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
     DateTime? createdAt,
     DateTime? completedAt,
   }) =>
-    _database.createWorkout(
-      notes: notes,
-      createdAt: createdAt,
-      completedAt: completedAt,
-    );
+      _database.createWorkout(
+        notes: notes,
+        createdAt: createdAt,
+        completedAt: completedAt,
+      );
 
   @override
   Future<bool> updateWorkout(WorkoutEntity workout) =>
@@ -72,12 +94,12 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
 
   @override
   Stream<List<WorkoutEntity>> watchCompletedWorkouts() =>
-    _database.watchWorkouts().map(
-      (workouts) => workouts
-          .where((w) => w.completedAt != null)
-          .map(_workoutDataToEntity)
-          .toList(),
-    );
+      _database.watchWorkouts().map(
+            (workouts) => workouts
+                .where((w) => w.completedAt != null)
+                .map(_workoutDataToEntity)
+                .toList(),
+          );
 
   @override
   Future<List<WorkoutEntity>> getCompletedWorkoutsByDateRange({
@@ -94,25 +116,25 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
 
   /// Преобразовать WorkoutData из БД в WorkoutEntity
   WorkoutEntity _workoutDataToEntity(WorkoutData data) => WorkoutEntity(
-    workoutId: data.workoutId,
-    duration: data.duration,
-    notes: data.notes,
-    volume: data.volume,
-    intensityAvg: data.intensityAvg,
-    fatigueAvg: data.fatigueAvg,
-    createdAt: data.createdAt,
-    completedAt: data.completedAt,
-  );
+        workoutId: data.workoutId,
+        duration: data.duration,
+        notes: data.notes,
+        volume: data.volume,
+        intensityAvg: data.intensityAvg,
+        fatigueAvg: data.fatigueAvg,
+        createdAt: data.createdAt,
+        completedAt: data.completedAt,
+      );
 
   /// Преобразовать WorkoutEntity в WorkoutData для БД
   WorkoutData _entityToWorkoutData(WorkoutEntity entity) => WorkoutData(
-    workoutId: entity.workoutId,
-    duration: entity.duration,
-    notes: entity.notes,
-    volume: entity.volume,
-    intensityAvg: entity.intensityAvg,
-    fatigueAvg: entity.fatigueAvg,
-    createdAt: entity.createdAt,
-    completedAt: entity.completedAt,
-  );
+        workoutId: entity.workoutId,
+        duration: entity.duration,
+        notes: entity.notes,
+        volume: entity.volume,
+        intensityAvg: entity.intensityAvg,
+        fatigueAvg: entity.fatigueAvg,
+        createdAt: entity.createdAt,
+        completedAt: entity.completedAt,
+      );
 }

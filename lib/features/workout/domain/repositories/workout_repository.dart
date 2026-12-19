@@ -19,6 +19,16 @@ abstract class WorkoutRepository {
   /// Получить текущую (активную) тренировку пользователя
   Future<WorkoutEntity?> getCurrentWorkout();
 
+  /// Атомарно добавляет упражнение и подход. Возвращает ID подхода.
+  Future<int> addExerciseWithFirstSet({
+    required int? workoutId,
+    required int exerciseId,
+    required double weight,
+    required int reps,
+    required int restTime,
+    required String notes,
+  });
+
   /// Создать новую тренировку
   Future<int> createWorkout({
     String? notes,

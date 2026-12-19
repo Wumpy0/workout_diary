@@ -18,13 +18,13 @@ class SplashScreen extends ConsumerWidget {
       error: (err, stack) => _buildErrorScreen(context, err.toString()),
       data: (hasOngoing) {
         Future.microtask(() {
+          if (!context.mounted) return;
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
               builder: (context) => BottomNavigationScreen(
                 initialIndex: hasOngoing ? 1 : 0,
               ),
-              maintainState: false,
             ),
           );
         });
@@ -100,7 +100,8 @@ class SplashScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: context.themeColors.onAccentColor.withOpacity(AppConstants.opacityMedium),
+        color: context.themeColors.onAccentColor
+            .withValues(alpha: AppConstants.opacityMedium),
       ),
       child: Icon(
         Icons.fitness_center,
@@ -139,10 +140,12 @@ class SplashScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(AppConstants.paddingLarge),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: context.themeColors.onAccentColor.withOpacity(AppConstants.opacityLight),
+        color: context.themeColors.onAccentColor
+            .withValues(alpha: AppConstants.opacityLight),
       ),
       child: CircularProgressIndicator(
-        valueColor: AlwaysStoppedAnimation<Color>(context.themeColors.onAccentColor),
+        valueColor:
+            AlwaysStoppedAnimation<Color>(context.themeColors.onAccentColor),
         strokeWidth: 3,
       ),
     );

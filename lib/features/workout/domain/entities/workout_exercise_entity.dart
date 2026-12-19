@@ -1,4 +1,4 @@
-import 'set_entity.dart';
+import '../../../sets/domain/entities/set_entity.dart';
 
 /// Сущность упражнения в тренировке со всеми подходами
 /// 

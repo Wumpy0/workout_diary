@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Добавить подход — макет</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #1a1a1d;
+    --screen: #050505;
+    --surface: #101014;
+    --border: #2d2c34;
+    --text: #f2f1f5;
+    --muted: #a8a6b2;
+    --accent: #d8baf9;
+    --accent-ink: #21162c;
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: var(--canvas);
+    color: var(--text);
+    font: 15px/1.45 "Segoe UI", sans-serif;
+  }
+  .phone {
+    width: min(376px, 100%);
+    height: min(780px, 100dvh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--screen);
+    border: 1px solid #36363c;
+    border-radius: 36px;
+  }
+  .status {
+    display: flex;
+    justify-content: space-between;
+    height: 46px;
+    flex: none;
+    padding: 14px 25px 0;
+    font-size: 12px;
+  }
+  form { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column }
+  .content {
+    flex: 1;
+    overflow: auto;
+    padding: 6px 24px 120px;
+    scroll-padding-bottom: 120px;
+    scrollbar-width: thin;
+  }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px }
+  h1 { margin: 0; font-size: clamp(18px, 5.2vw, 22px); font-weight: 650; line-height: 1.2 }
+  .back {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border: 1px solid #393840;
+    border-radius: 50%;
+    background: #1b1b20;
+    color: inherit;
+  }
+  .icon { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  .exercise { padding: 14px 16px 0; border: 1px solid var(--border); border-radius: 18px; background: var(--surface) }
+  .exercise-main { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px }
+  .exercise img { width: 40px; height: 45px; flex: none; object-fit: contain }
+  h2 { margin: 0; font-size: 16px; font-weight: 650 }
+  .muscle { margin: 2px 0 0; color: var(--muted); font-size: 13px }
+  .set-number {
+    margin-left: auto;
+    padding: 4px 9px;
+    border: 1px solid #463950;
+    border-radius: 20px;
+    background: #211a2a;
+    color: var(--accent);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .set-history {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .previous {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 14px;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .previous::-webkit-details-marker { display: none }
+  .previous strong, .history-list strong { color: var(--text); font-weight: 600 }
+  .previous .icon { width: 14px; height: 14px; grid-column: 3 }
+  .history-title, .set-history[open] .latest, .set-history:not([open]) .history-list { display: none }
+  .set-history[open] .history-title { display: block }
+  .set-history[open] .previous .icon { transform: rotate(180deg) }
+  .previous:active { color: var(--accent) }
+  .history-list {
+    margin: 0;
+    padding: 0 0 10px;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px }
+  .metrics label { text-align: center }
+  label { display: block; min-width: 0; font-size: 14px; font-weight: 600 }
+  .reel {
+    display: grid;
+    grid-template-rows: 32px 48px 32px;
+    margin-top: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    touch-action: pinch-zoom;
+    user-select: none;
+  }
+  .reel button {
+    min-width: 0;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: grab;
+  }
+  .reel button:disabled { visibility: hidden }
+  .reel button span {
+    display: inline-block;
+    transform: translateY(calc(var(--reel-offset, 0px) + var(--peek-offset, 0px)));
+  }
+  .reel button[data-direction="-1"] { --peek-offset: -14px }
+  .reel button[data-direction="1"] { --peek-offset: 14px }
+  .reel .selected {
+    grid-row: 2;
+    grid-column: 1;
+    margin-inline: 5px;
+    border: 1px solid #463950;
+    border-radius: 10px;
+    background: #211a2a;
+    color: var(--text);
+    font-size: 30px;
+    font-weight: 650;
+  }
+  .reel .selected:active, .reel button[data-direction]:active { color: var(--accent) }
+  .reel button:focus-visible { outline-offset: -3px }
+  .reel input {
+    grid-row: 2;
+    grid-column: 1;
+    padding: 4px 8px;
+    text-align: center;
+    font-size: 24px;
+    outline-offset: -3px;
+  }
+  .reel [hidden] { display: none }
+  .field { display: block; position: relative; margin-top: 7px }
+  input, textarea {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 13px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    font: 16px/1.4 "Segoe UI", sans-serif;
+  }
+  input[type="number"] { appearance: textfield; font-variant-numeric: tabular-nums }
+  input::-webkit-inner-spin-button { appearance: none }
+  .with-unit input { padding-right: 40px }
+  .unit { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; font-weight: 400; pointer-events: none }
+  .secondary { display: grid; gap: 16px; margin-top: 18px }
+  .optional { color: var(--muted); font-size: 13px; font-weight: 400 }
+  textarea { min-height: 76px; resize: vertical }
+  textarea::placeholder { color: var(--muted) }
+  footer {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 52px 24px 14px;
+    background: linear-gradient(to top, #000 12%, rgb(0 0 0 / 94%) 43%, rgb(0 0 0 / 70%) 68%, transparent);
+    pointer-events: none;
+  }
+  .save {
+    width: 100%;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .save .icon { width: 18px; height: 18px; flex: none }
+  .save:active, .back:active { filter: brightness(.84) }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+  .feedback { margin: 0; color: var(--accent); font-size: 13px; text-align: center }
+  .feedback:not(:empty) { margin-bottom: 8px }
+  .gesture { width: 96px; height: 4px; flex: none; margin: 0 auto 7px; border-radius: 5px; background: #48484e }
+  @media (max-width: 420px) { .phone { border: 0; border-radius: 0 } }
+  @media (max-width: 340px) { .content, footer { padding-inline: 16px } }
+</style>
+</head>
+<body>
+<main class="phone">
+  <div class="status" aria-hidden="true"><span>10:30</span><span>▮▮▮ ▰</span></div>
+  <form aria-labelledby="title">
+    <div class="content">
+      <header>
+        <a class="back" href="workout-session.html" aria-label="Назад к тренировке">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m7-7-7 7 7 7"/></svg>
+        </a>
+        <h1 id="title">Добавить подход</h1>
+      </header>
+      <section class="exercise" aria-labelledby="exercise-name">
+        <div class="exercise-main">
+          <img src="../../../assets/muscle_maps/chest.png" width="40" height="45" alt="">
+          <div>
+            <h2 id="exercise-name">Жим гантелей</h2>
+            <p class="muscle">Грудь</p>
+          </div>
+          <span class="set-number">3-й подход</span>
+        </div>
+        <details class="set-history">
+          <summary class="previous">
+            <span class="latest">Предыдущий подход</span>
+            <strong class="latest">12 кг × 10 повт.</strong>
+            <span class="history-title">Выполненные подходы</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <ol class="history-list" aria-label="Выполненные подходы">
+            <li><span>1-й подход</span><strong>10 кг × 12 повт.</strong></li>
+            <li><span>2-й подход</span><strong>12 кг × 10 повт.</strong></li>
+          </ol>
+        </details>
+      </section>
+      <div class="metrics">
+        <div>
+          <label for="weight">Вес, кг</label>
+          <div class="reel" data-step="0.5">
+            <button type="button" data-direction="-1" aria-label="Уменьшить вес"><span>11,5</span></button>
+            <button type="button" class="selected" aria-label="Ввести вес, 12 кг"><span>12</span></button>
+            <input id="weight" name="weight" type="number" inputmode="decimal" min="0" step="any" value="12" required hidden>
+            <button type="button" data-direction="1" aria-label="Увеличить вес"><span>12,5</span></button>
+          </div>
+        </div>
+        <div>
+          <label for="reps">Повторения</label>
+          <div class="reel" data-step="1">
+            <button type="button" data-direction="-1" aria-label="Уменьшить число повторений"><span>9</span></button>
+            <button type="button" class="selected" aria-label="Ввести число повторений, 10"><span>10</span></button>
+            <input id="reps" name="reps" type="number" inputmode="numeric" min="1" value="10" required hidden>
+            <button type="button" data-direction="1" aria-label="Увеличить число повторений"><span>11</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="secondary">
+        <label>Время отдыха
+          <span class="field with-unit">
+            <input name="rest" type="number" inputmode="numeric" min="0" value="60" aria-describedby="rest-unit" required>
+            <span class="unit" id="rest-unit">сек</span>
+          </span>
+        </label>
+        <label>Заметка <span class="optional">· необязательно</span>
+          <span class="field"><textarea name="note" rows="2" placeholder="Например, тяжело на последних повторах"></textarea></span>
+        </label>
+      </div>
+    </div>
+    <footer>
+      <p class="feedback" role="status"></p>
+      <button class="save" type="submit">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Добавить подход
+      </button>
+    </footer>
+  </form>
+  <div class="gesture" aria-hidden="true"></div>
+</main>
+<script>
+  const form = document.querySelector('form');
+  const feedback = document.querySelector('.feedback');
+  const format = new Intl.NumberFormat('ru', { maximumFractionDigits: 10 });
+
+  for (const reel of document.querySelectorAll('.reel')) {
+    const input = reel.querySelector('input');
+    const selected = reel.querySelector('.selected');
+    const neighbors = reel.querySelectorAll('[data-direction]');
+    const step = Number(reel.dataset.step);
+    const minimum = Number(input.min);
+    let value = input.valueAsNumber;
+    let gesture;
+    let suppressClick = false;
+
+    function atStep(start, steps) {
+      return Math.max(minimum, Number((start + step * steps).toFixed(10)));
+    }
+
+    function render() {
+      input.value = value;
+      const current = format.format(value);
+      selected.firstElementChild.textContent = current;
+      selected.setAttribute('aria-label', input.name === 'weight'
+        ? `Ввести вес, ${current} кг`
+        : `Ввести число повторений, ${current}`);
+      for (const button of neighbors) {
+        const next = atStep(value, Number(button.dataset.direction));
+        button.disabled = next === value;
+        button.firstElementChild.textContent = format.format(next);
+      }
+    }
+
+    function change(next) {
+      if (next !== value) feedback.textContent = '';
+      value = next;
+      render();
+    }
+
+    function startTyping() {
+      selected.hidden = true;
+      input.hidden = false;
+      input.focus();
+      input.select();
+    }
+
+    function stopTyping(commit) {
+      if (input.hidden) return;
+      if (commit && input.validity.valid) change(input.valueAsNumber);
+      render();
+      input.hidden = true;
+      selected.hidden = false;
+    }
+
+    selected.addEventListener('click', startTyping);
+    input.addEventListener('blur', () => stopTyping(true));
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      event.preventDefault();
+      const commit = event.key === 'Enter';
+      if (commit && !input.reportValidity()) return;
+      stopTyping(commit);
+      selected.focus();
+    });
+
+    for (const button of neighbors) {
+      button.addEventListener('click', () => change(atStep(value, Number(button.dataset.direction))));
+    }
+    selected.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      change(atStep(value, event.key === 'ArrowUp' ? 1 : -1));
+    });
+
+    reel.addEventListener('pointerdown', event => {
+      if (!input.hidden || !event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      gesture = {
+        id: event.pointerId,
+        y: event.clientY,
+        value,
+        row: (selected.offsetHeight + neighbors[0].offsetHeight) / 2,
+        button: event.target.closest('button'),
+        dragged: false,
+      };
+    });
+    reel.addEventListener('pointermove', event => {
+      if (gesture?.id !== event.pointerId) return;
+      const distance = gesture.y - event.clientY;
+      if (!gesture.dragged && Math.abs(distance) < 8) return;
+      if (!gesture.dragged) reel.setPointerCapture(event.pointerId);
+      gesture.dragged = true;
+      suppressClick = true;
+      const { row } = gesture;
+      const steps = Math.round(distance / row);
+      change(atStep(gesture.value, steps));
+      const offset = value === minimum && distance < 0 ? 0 : steps * row - distance;
+      reel.style.setProperty('--reel-offset', `${offset}px`);
+    });
+    function finishGesture(event) {
+      if (gesture?.id !== event.pointerId) return;
+      gesture = undefined;
+      reel.style.removeProperty('--reel-offset');
+    }
+    reel.addEventListener('pointerup', event => {
+      if (gesture?.id !== event.pointerId) return;
+      const { button, dragged } = gesture;
+      finishGesture(event);
+      if (event.pointerType === 'touch' && !dragged && button) {
+        suppressClick = true;
+        button.click();
+      }
+    });
+    reel.addEventListener('pointercancel', finishGesture);
+    reel.addEventListener('pointerleave', event => {
+      if (!gesture?.dragged) finishGesture(event);
+    });
+    reel.addEventListener('click', event => {
+      if (suppressClick && event.detail > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+    render();
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const {weight, reps} = form.elements;
+    feedback.textContent = `Подход добавлен · ${format.format(weight.valueAsNumber)} кг × ${reps.value} повт.`;
+  });
+  form.addEventListener('input', () => { feedback.textContent = ''; });
+</script>
+</body>
+</html>

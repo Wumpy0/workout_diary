@@ -1,11 +1,11 @@
 import 'dart:developer' as developer;
 
+import '../../../sets/domain/repositories/set_repository.dart';
 import '../entities/workout_entity.dart';
 import '../entities/workout_exercise_entity.dart';
-import 'workout_exception.dart';
-import '../repositories/set_repository.dart';
 import '../repositories/workout_exercise_repository.dart';
 import '../repositories/workout_repository.dart';
+import 'workout_exception.dart';
 
 class GetWorkoutWithDetailsUseCase {
   final WorkoutRepository _workoutRepository;
@@ -31,8 +31,20 @@ class GetWorkoutWithDetailsUseCase {
         return null;
       }
 
-      final workoutExercises =
-          await _workoutExerciseRepository.getExercisesInWorkout(workoutId);
+      return await loadDetails(workout);
+    } on WorkoutException {
+      rethrow;
+    } catch (e, stackTrace) {
+      developer.log('Ошибка загрузки тренировки',
+          error: e, stackTrace: stackTrace);
+      throw WorkoutException('Ошибка при загрузке деталей тренировки: $e');
+    }
+  }
+
+  Future<WorkoutEntity> loadDetails(WorkoutEntity workout) async {
+    try {
+      final workoutExercises = await _workoutExerciseRepository
+          .getExercisesInWorkout(workout.workoutId);
 
       final exercisesWithSets = <WorkoutExerciseEntity>[];
       for (final workoutExercise in workoutExercises) {
@@ -43,13 +55,12 @@ class GetWorkoutWithDetailsUseCase {
       }
 
       return workout.copyWith(workoutExercises: exercisesWithSets);
-    } catch (e, stackTrace) {
-      developer.log(
-        '❌ Ошибка при загрузке тренировки с деталями: $e',
-        error: e,
-        stackTrace: stackTrace,
-      );
-      throw WorkoutException('Ошибка при загрузке деталей тренировки: $e');
+    } on WorkoutException {
+      rethrow;
+    } catch (error, stackTrace) {
+      Error.throwWithStackTrace(
+          WorkoutException('Ошибка при загрузке упражнений и подходов: $error'),
+          stackTrace);
     }
   }
 }

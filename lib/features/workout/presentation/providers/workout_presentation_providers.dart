@@ -8,15 +8,19 @@ final userWorkoutsStreamProvider = StreamProvider<List<WorkoutEntity>>((ref) {
   return ref.watch(watchUserWorkoutsUseCaseProvider)();
 });
 
-/// Текущая активная тренировка (если есть)
-final currentWorkoutProvider = FutureProvider<WorkoutEntity?>((ref) async {
+/// Активная тренировка с упражнениями и подходами, если она есть.
+final currentWorkoutWithDetailsProvider =
+    FutureProvider<WorkoutEntity?>((ref) async {
   final getActiveWorkoutUseCase = ref.watch(getActiveWorkoutUseCaseProvider);
-  return getActiveWorkoutUseCase();
+  final getWorkoutWithDetailsUseCase =
+      ref.watch(getWorkoutWithDetailsUseCaseProvider);
+  final workout = await getActiveWorkoutUseCase();
+  if (workout == null) return null;
+  return getWorkoutWithDetailsUseCase.loadDetails(workout);
 });
 
 /// Future загрузка конкретной тренировки по ID
-final getWorkoutByIdProvider = FutureProvider
-    .autoDispose
+final getWorkoutByIdProvider = FutureProvider.autoDispose
     .family<WorkoutEntity?, int>((ref, workoutId) async {
   final getWorkoutByIdUseCase = ref.watch(getWorkoutByIdUseCaseProvider);
   return getWorkoutByIdUseCase(workoutId);

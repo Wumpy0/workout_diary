@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
-import '../../domain/entities/set_entity.dart';
+import '../../../sets/domain/entities/set_entity.dart';
+import '../../../sets/presentation/format_set_number.dart';
 
 /// Развёртываемый виджет упражнения с подходами
 class ExpandableExerciseWidget extends StatefulWidget {
   final ExerciseEntity exercise;
   final List<SetEntity> sets;
+  final ValueChanged<SetEntity> onEditSet;
   final VoidCallback onAddSet;
   final VoidCallback onRemoveExercise;
 
@@ -16,6 +19,7 @@ class ExpandableExerciseWidget extends StatefulWidget {
     required this.exercise,
     required this.sets,
     required this.onAddSet,
+    required this.onEditSet,
     required this.onRemoveExercise,
   });
 
@@ -60,7 +64,9 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
     final colors = context.themeColors;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppConstants.paddingLarge, vertical: AppConstants.paddingSmall),
+      margin: const EdgeInsets.symmetric(
+          horizontal: AppConstants.paddingLarge,
+          vertical: AppConstants.paddingSmall),
       decoration: BoxDecoration(
         color: colors.contrastBackgroundColor,
         borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
@@ -71,7 +77,8 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
           // Header with exercise name
           InkWell(
             onTap: _toggleExpansion,
-            borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
+            borderRadius:
+                BorderRadius.circular(AppConstants.borderRadiusMedium),
             child: Padding(
               padding: const EdgeInsets.all(AppConstants.paddingLarge),
               child: Row(
@@ -80,8 +87,10 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
-                      borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
+                      color: context.themeColors.accentColor
+                          .withValues(alpha: AppConstants.opacitySmall),
+                      borderRadius:
+                          BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: Icon(
                       Icons.fitness_center,
@@ -156,8 +165,11 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                       itemBuilder: (context, index) {
                         final set = widget.sets[index];
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: AppConstants.paddingSmall),
-                          child: _SetRow(set: set, index: index + 1),
+                          padding: const EdgeInsets.only(
+                              bottom: AppConstants.paddingSmall),
+                          child: InkWell(
+                              onTap: () => widget.onEditSet(set),
+                              child: _SetRow(set: set, index: index + 1)),
                         );
                       },
                     ),
@@ -177,14 +189,17 @@ class _ExpandableExerciseWidgetState extends State<ExpandableExerciseWidget>
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: widget.onAddSet,
-                      icon: const Icon(Icons.add, size: AppConstants.iconSizeSmall),
+                      icon: const Icon(Icons.add,
+                          size: AppConstants.iconSizeSmall),
                       label: const Text('Добавить подход'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: context.themeColors.accentColor.withOpacity(AppConstants.opacityLight),
+                        backgroundColor: context.themeColors.accentColor
+                            .withValues(alpha: AppConstants.opacityLight),
                         foregroundColor: context.themeColors.accentColor,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
+                          borderRadius: BorderRadius.circular(
+                              AppConstants.borderRadiusSmall),
                         ),
                       ),
                     ),
@@ -216,7 +231,8 @@ class _SetRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppConstants.paddingMedium),
       decoration: BoxDecoration(
-        color: colors.overlayColor.withOpacity(AppConstants.opacityDisabled),
+        color:
+            colors.overlayColor.withValues(alpha: AppConstants.opacityDisabled),
         borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
       ),
       child: Row(
@@ -232,13 +248,14 @@ class _SetRow extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppConstants.paddingLarge),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppConstants.paddingLarge),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _SetInfo(
                     label: 'Вес',
-                    value: '${set.weight.toStringAsFixed(1)} кг',
+                    value: '${formatSetNumber(set.weight)} кг',
                   ),
                   _SetInfo(
                     label: 'Повторения',

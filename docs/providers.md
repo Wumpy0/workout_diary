@@ -22,8 +22,9 @@ flowchart TD
     WorkoutRepo --> WorkoutUseCases[Workout use cases]
     WorkoutExerciseRepo --> WorkoutUseCases
     SetRepo --> WorkoutUseCases
+    SetRepo --> SetUseCases[Set use cases]
+    SetUseCases --> SetForm[Добавление и редактирование подходов]
     WorkoutUseCases --> WorkoutUI[Workout presentation providers]
-    UserId --> WorkoutUI
     WorkoutRepo --> HistoryUseCases[History use cases]
     HistoryUseCases --> HistoryUI[History presentation providers]
     ProfileUseCases --> HistoryUI
@@ -50,7 +51,8 @@ flowchart TD
 | --- | --- |
 | Exercises | `watchAllExercisesUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
-| Workout | `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
+| Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider` |
+| Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
 | History | `getCompletedWorkoutsUseCaseProvider` |
 
 Сами use case-ы и бизнес-правила находятся в `domain/usecases`, а не в этих фабриках.
@@ -75,8 +77,8 @@ flowchart TD
 
 | Провайдер | Тип / результат | Для чего |
 | --- | --- | --- |
-| `userWorkoutsStreamProvider` | `StreamProvider<List<WorkoutEntity>>` | Следит за тренировками пользователя через `userIdProvider` и use case наблюдения тренировок. |
-| `currentWorkoutProvider` | `FutureProvider<WorkoutEntity?>` | Загружает активную тренировку текущего пользователя. |
+| `userWorkoutsStreamProvider` | `StreamProvider<List<WorkoutEntity>>` | Следит за тренировками через `watchUserWorkoutsUseCaseProvider`. |
+| `currentWorkoutWithDetailsProvider` | `FutureProvider<WorkoutEntity?>` | Загружает активную тренировку вместе с упражнениями и подходами. |
 | `getWorkoutByIdProvider(id)` | `FutureProvider.autoDispose.family<WorkoutEntity?, int>` | Загружает тренировку по ID. |
 | `hasOngoingWorkoutProvider` | `FutureProvider<bool>` | Проверяет наличие активной тренировки; используется, в частности, на splash-экране. |
 
@@ -103,7 +105,6 @@ flowchart TD
 
 ## На что обратить внимание
 
-- `userIdProvider` объявлен как `FutureProvider<int>` и возвращает `-1`, если пользователя нет. Поэтому проверка `userId == null` в `userWorkoutsStreamProvider` не соответствует типу и не отсекает этот случай. Провайдеры активной тренировки также передают полученный ID дальше. Это текущее поведение, а не гарантия корректной обработки отсутствующего пользователя.
 - `userWorkoutsStreamProvider` преобразует состояния загрузки и ошибки `userIdProvider` в пустой stream; ошибка в этом месте не попадёт в UI как ошибка `AsyncValue`.
 - `getCompletedWorkoutsUseCaseProvider` в feature истории использует `workoutRepositoryProvider` из workout data-слоя. Так история не создаёт отдельный экземпляр `WorkoutRepositoryImpl`, но напрямую зависит от data-слоя workout.
 - `add_workout_screen.dart` местами читает `databaseProvider` и `userIdProvider` напрямую. Это обход слоя use case; в качестве ориентира для нового кода предпочтительнее вызывать presentation provider/use case, а не обращаться к БД из экрана.
