@@ -1,6 +1,10 @@
 import '../entities/workout_entity.dart';
+import '../entities/workout_strength_input.dart';
 
 abstract class WorkoutRepository {
+  /// Завершённые тренировки в порядке createdAt, workoutId.
+  Stream<List<WorkoutStrengthInput>> watchWorkoutStrengthInputs();
+
   /// Получить все тренировки пользователя
   Future<List<WorkoutEntity>> getWorkouts();
 

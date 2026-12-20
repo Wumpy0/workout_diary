@@ -1,11 +1,16 @@
 import '../../../../core/database/app_database.dart';
 import '../../domain/entities/workout_entity.dart';
+import '../../domain/entities/workout_strength_input.dart';
 import '../../domain/repositories/workout_repository.dart';
 
 class WorkoutRepositoryImpl implements WorkoutRepository {
   final AppDatabase _database;
 
   WorkoutRepositoryImpl({required AppDatabase database}) : _database = database;
+
+  @override
+  Stream<List<WorkoutStrengthInput>> watchWorkoutStrengthInputs() =>
+      _database.watchWorkoutStrengthInputs();
 
   @override
   Future<int> addExerciseWithFirstSet({

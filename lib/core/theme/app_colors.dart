@@ -5,6 +5,13 @@ import 'package:flutter/material.dart';
 class AppColors {
   static const Color white = Colors.white;
   static const Color black = Colors.black;
+  static const streakGlow = Color(0x5CFB7829);
+  static const streakLavenderInk = Color(0xFF27163D);
+  static const streakLilacInk = Color(0xFF2C123E);
+  static const streakPeachInk = Color(0xFF481E21);
+  static const streakAmberInk = Color(0xFF452005);
+  static const streakScarletInk = Color(0xFF2E070D);
+  static const streakRubyInk = Color(0xFFFFF2F7);
   static const Color gray400 = Color(0xFFBDBDBD);
   static const Color gray500 = Colors.grey;
   static const Color gray600 = Color(0xFF757575);
@@ -133,7 +140,21 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
 
   final Color accentColor;
 
-  Color get edgeFadeColor => backgroundColor.computeLuminance() < 0.5
+  bool get _isDark => backgroundColor.computeLuminance() < 0.5;
+  Color get strengthLineColor => _isDark ? const Color(0xFFD9BAF9) : accentColor;
+  Color get strengthPointColor => _isDark ? const Color(0xFFE2C9FB) : accentColor;
+  Color get strengthGridColor => _isDark ? const Color(0xFF35323B) : contrastBorderColor;
+  Color get strengthFillColor => _isDark ? const Color(0x33AA79E4) : accentColor.withAlpha(45);
+  Color get strengthWatermarkColor => _isDark ? const Color(0xFF242429) : borderColor;
+  Color get activityInactiveColor => _isDark ? const Color(0xFF25242C) : borderColor;
+  Color get activityActiveColor => _isDark ? const Color(0xFFB492E3) : accentColor;
+  Color get activityTodayColor => _isDark ? const Color(0xFFD5B9FC) : textPrimaryColor;
+  Color get activityFutureColor => _isDark ? const Color(0xFF343139) : tertiaryTextColor;
+  Color get activityLabelColor => _isDark ? const Color(0xFFAAA7B5) : textSecondaryColor;
+  Color get activityButtonColor => _isDark ? const Color(0xFF242429) : borderColor;
+  Color get activityPressedColor => _isDark ? const Color(0xFF34343B) : accentSurfaceColor;
+
+  Color get edgeFadeColor => _isDark
       ? AppColors.black
       : backgroundColor;
 

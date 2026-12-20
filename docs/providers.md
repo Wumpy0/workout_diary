@@ -20,6 +20,11 @@ flowchart TD
     ProfileUseCases --> ProfileUI[Profile presentation providers]
     UserRepo --> UserId[userIdProvider]
     WorkoutRepo --> WorkoutUseCases[Workout use cases]
+    WorkoutRepo --> Activity[watchWorkoutActivityUseCaseProvider]
+    Activity --> Home[workoutActivityProvider]
+    WorkoutRepo --> Strength[watchStrengthIndexUseCaseProvider]
+    Calculator[strengthIndexCalculatorProvider] --> Strength
+    Strength --> Chart[strengthIndexProvider]
     WorkoutExerciseRepo --> WorkoutUseCases
     SetRepo --> WorkoutUseCases
     SetRepo --> SetUseCases[Set use cases]
@@ -49,6 +54,7 @@ flowchart TD
 
 | Feature | Провайдеры |
 | --- | --- |
+| Home | `watchWorkoutActivityUseCaseProvider`, `watchStrengthIndexUseCaseProvider` |
 | Exercises | `watchAllExercisesUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
 | Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider` |
@@ -72,6 +78,16 @@ flowchart TD
 | --- | --- | --- |
 | `currentUserProvider` | `FutureProvider<UserEntity?>` | Загружает текущего пользователя для профиля. |
 | `userIdProvider` | `FutureProvider<int>` | Получает ID пользователя для связанных с пользователем запросов. Сейчас при отсутствии пользователя возвращает `-1`, а не `null`. |
+
+### Home
+
+`strengthIndexProvider` возвращает поток точек по завершённым тренировкам. `watchStrengthIndexUseCaseProvider` объединяет данные `WorkoutRepository.watchWorkoutStrengthInputs()` и калькулятор из `strengthIndexCalculatorProvider`. Изменения тренировок, упражнений и подходов приводят к пересчёту истории. Виджет показывает последние восемь тренировок.
+
+Для каждого упражнения калькулятор берёт лучший результат по Эпли среди подходов с положительным весом на 3–10 повторений. База равна среднему первых трёх сопоставимых результатов. С четвёртого выполнения индекс равен отношению результата к базе, умноженному на 100. Точка и изменение в пунктах усредняются по упражнениям с оценкой. Изменение сравнивает каждое упражнение с его предыдущим сопоставимым выполнением. Тренировки без оценки сохраняются с `index == null`.
+
+`workoutActivityProvider` (`StreamProvider.autoDispose<WorkoutActivityEntity>`) наблюдает за завершёнными тренировками через `watchWorkoutActivityUseCaseProvider`. Календарь показывает текущую и 11 предыдущих недель по локальной дате начала тренировки. Серия учитывает всю историю и прерывается только после полностью пропущенной недели.
+
+При смене дня провайдер обновляется по таймеру или при возврате в приложение. При завершении и удалении тренировки данные обновляет поток репозитория.
 
 ### Workout
 

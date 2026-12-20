@@ -581,6 +581,35 @@ class AppDatabase extends _$AppDatabase {
   // COMPLEX QUERIES (JOIN'ы и аналитика)
   // ──────────────────────────────────────────────────────────────────
 
+  /// Сохраняем в потоке и завершённые тренировки без подходов.
+  Stream<List<({int workoutId, DateTime createdAt, int? exerciseId, double? weight, int? reps})>>
+      watchWorkoutStrengthInputs() {
+    final query = selectOnly(workouts)
+      ..addColumns([
+        workouts.workoutId, workouts.createdAt,
+        workoutExercises.exerciseId, sets.weight, sets.reps,
+      ])
+      ..join([
+        leftOuterJoin(workoutExercises,
+            workoutExercises.workoutId.equalsExp(workouts.workoutId), useColumns: false),
+        leftOuterJoin(sets,
+            sets.workoutExerciseId.equalsExp(workoutExercises.workoutExerciseId), useColumns: false),
+      ])
+      ..where(workouts.completedAt.isNotNull())
+      ..orderBy([
+        OrderingTerm.asc(workouts.createdAt),
+        OrderingTerm.asc(workouts.workoutId),
+      ]);
+
+    return query.map((row) => (
+      workoutId: row.read(workouts.workoutId)!,
+      createdAt: row.read(workouts.createdAt)!,
+      exerciseId: row.read(workoutExercises.exerciseId),
+      weight: row.read(sets.weight),
+      reps: row.read(sets.reps),
+    )).watch();
+  }
+
   /// Получить полную информацию о тренировке одним JOIN запросом.
   /// Значительно быстрее, чем множественные отдельные запросы
   Future<Map<String, dynamic>> getCompleteWorkout(int workoutId) async {

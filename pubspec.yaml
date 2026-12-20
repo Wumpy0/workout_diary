@@ -39,6 +39,7 @@ flutter:
     - assets/exercises_v2.json
     - assets/muscle_maps/
     - assets/icons/navigation/
+    - assets/streak-flames/
 
   # fonts:
   #   - family: Roboto

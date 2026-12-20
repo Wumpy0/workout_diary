@@ -1,5 +1,38 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-export '../../../workout/presentation/providers/workout_presentation_providers.dart' show hasOngoingWorkoutProvider;
+import '../../domain/entities/strength_point_entity.dart';
+import '../../domain/entities/workout_activity_entity.dart';
+import '../../domain/providers/home_domain_providers.dart';
 
-import '../../../workout/presentation/providers/workout_presentation_providers.dart';
+export '../../../workout/presentation/providers/workout_presentation_providers.dart'
+    show hasOngoingWorkoutProvider;
+
+final strengthIndexProvider =
+    StreamProvider.autoDispose<List<StrengthPointEntity>>((ref) {
+  final watchStrengthIndexUseCase =
+      ref.watch(watchStrengthIndexUseCaseProvider);
+  return watchStrengthIndexUseCase();
+});
+
+/// Пересчитываем календарь при смене дня даже без записи в базу.
+final workoutActivityProvider =
+    StreamProvider.autoDispose<WorkoutActivityEntity>((ref) {
+  final watchWorkoutActivityUseCase =
+      ref.watch(watchWorkoutActivityUseCaseProvider);
+  final now = DateTime.now();
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(tomorrow.difference(now), ref.invalidateSelf);
+  final listener = AppLifecycleListener(onResume: () {
+    final current = DateTime.now();
+    if (!DateUtils.isSameDay(now, current) ||
+        current.timeZoneOffset != now.timeZoneOffset) {
+      ref.invalidateSelf();
+    }
+  });
+  ref.onDispose(timer.cancel);
+  ref.onDispose(listener.dispose);
+  return watchWorkoutActivityUseCase();
+});
