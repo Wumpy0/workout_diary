@@ -28,3 +28,9 @@ final getExerciseByIdProvider = FutureProvider.autoDispose
   final getExerciseByIdUseCase = ref.watch(getExerciseByIdUseCaseProvider);
   return getExerciseByIdUseCase(exerciseId);
 });
+
+final recentExercisesProvider =
+    StreamProvider.autoDispose<List<ExerciseEntity>>((ref) {
+  final watchRecent = ref.watch(watchRecentExercisesUseCaseProvider);
+  return watchRecent();
+});

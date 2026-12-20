@@ -28,7 +28,7 @@ flowchart TD
     WorkoutExerciseRepo --> WorkoutUseCases
     SetRepo --> WorkoutUseCases
     SetRepo --> SetUseCases[Set use cases]
-    SetUseCases --> SetForm[Добавление и редактирование подходов]
+    SetUseCases --> SetForm[Добавление, редактирование и удаление подходов]
     WorkoutUseCases --> WorkoutUI[Workout presentation providers]
     WorkoutRepo --> HistoryUseCases[History use cases]
     HistoryUseCases --> HistoryUI[History presentation providers]
@@ -55,9 +55,9 @@ flowchart TD
 | Feature | Провайдеры |
 | --- | --- |
 | Home | `watchWorkoutActivityUseCaseProvider`, `watchStrengthIndexUseCaseProvider` |
-| Exercises | `watchExerciseMuscleGroupsUseCaseProvider`, `watchExerciseTypesUseCaseProvider`, `watchExercisesByCriteriaUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
+| Exercises | `watchRecentExercisesUseCaseProvider`, `watchExerciseMuscleGroupsUseCaseProvider`, `watchExerciseTypesUseCaseProvider`, `watchExercisesByCriteriaUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
-| Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider` |
+| Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider`, `deleteSetUseCaseProvider` |
 | Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
 | History | `getCompletedWorkoutsUseCaseProvider` |
 
@@ -69,6 +69,7 @@ flowchart TD
 
 | Провайдер | Тип / результат | Для чего |
 | --- | --- | --- |
+| `recentExercisesProvider` | `StreamProvider.autoDispose<List<ExerciseEntity>>` | Через `watchRecentExercisesUseCaseProvider` показывает уникальные упражнения из завершённых тренировок по убыванию даты завершения. Без истории возвращает первые 10 упражнений по названию. |
 | `exerciseMuscleGroupsProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные группы мышц через `watchExerciseMuscleGroupsUseCaseProvider`. |
 | `exerciseTypesProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные типы упражнений через `watchExerciseTypesUseCaseProvider`. |
 | `exerciseSearchProvider(criteria)` | `StreamProvider.autoDispose.family<List<ExerciseEntity>, ExerciseSearchCriteria>` | Результаты поиска через `watchExercisesByCriteriaUseCaseProvider`. Фильтры получают варианты независимо от поиска. |

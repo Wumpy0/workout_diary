@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/providers/profile_domain_providers.dart';
 import '../providers/profile_presentation_providers.dart';
@@ -232,9 +233,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         title: const Text('Создать профиль'),
         content: TextField(
           controller: nameController,
-          decoration: const InputDecoration(
-            labelText: 'Имя',
-            border: OutlineInputBorder(),
+          decoration: const InputDecoration(labelText: 'Имя').withFieldBorder(
+            OutlineInputBorder(
+              borderSide: BorderSide(color: context.themeColors.borderColor),
+            ),
           ),
         ),
         actions: [
@@ -476,10 +478,12 @@ class _ProfileField extends StatelessWidget {
                 keyboardType: keyboardType,
                 decoration: InputDecoration(
                   hintText: value == 'Не указан' ? 'Не указан' : label,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
-                  ),
                   contentPadding: const EdgeInsets.all(AppConstants.paddingMedium),
+                ).withFieldBorder(
+                  OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
+                    borderSide: BorderSide(color: context.themeColors.borderColor),
+                  ),
                 ),
               ),
               const SizedBox(height: AppConstants.paddingXLarge),

@@ -113,7 +113,20 @@ void main() {
     }
 
     await tap(find.text('Тренировки'));
-    await tap(find.text('Добавить упражнение'));
+    expect(find.widgetWithText(AppBar, 'Упражнения'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    await t.enterText(find.byType(TextField), 'жим');
+    await t.pumpAndSettle();
+    expect(find.text('Недавние'), findsOneWidget);
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    expect(find.text('Добавить тренировку'), findsOneWidget);
+    expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'жим');
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await tap(find.byTooltip('Все упражнения'));
+    expect(
+        t.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     final backPosition = t.getCenter(find.byType(BackButton));
     await tap(find.byType(ListTile).first);
     expect(t.getCenter(find.byType(BackButton)), backPosition);
@@ -124,10 +137,13 @@ void main() {
     await tap(find.byType(ListTile).first);
     await t.enterText(fields.first, '12.25');
     await tap(button);
+    expect(find.byType(BackButton), findsNothing);
+    expect(t.getSize(find.byTooltip('Завершить тренировку')),
+        const Size.square(48));
     final original = await db.select(db.sets).getSingle();
     expect(original.volume, 122.5);
     await tap(find.byType(ExpandableExerciseWidget));
-    await tap(find.text('12,25 кг'));
+    await tap(find.byTooltip('Редактировать подход 1'));
     await t.enterText(fields.at(1), '8');
     await tap(button);
     final updated = await db.select(db.sets).getSingle();
@@ -138,6 +154,18 @@ void main() {
     await tap(button);
     expect((await db.select(db.sets).get()).length, 2);
     expect((await db.select(db.workouts).getSingle()).volume, 196);
+    await tap(find.byTooltip('Удалить подход 1'));
+    expect((await db.select(db.sets).getSingle()).order, 1);
+    await tap(find.byTooltip('Удалить подход 1'));
+    expect(await db.select(db.workouts).get(), isEmpty);
+    expect(find.text('Недавние'), findsOneWidget);
+    await tap(find.byType(ListTile).first);
+    await t.enterText(fields.first, '15');
+    await tap(button);
+    await tap(find.byTooltip('Завершить тренировку'));
+    expect(find.text('Недавние'), findsOneWidget);
+    expect(find.byType(ListTile), findsOneWidget);
+    expect((await db.select(db.workouts).getSingle()).completedAt, isNotNull);
     await t.pumpWidget(const SizedBox.shrink());
     await t.pumpAndSettle();
     await t.runAsync(db.close);

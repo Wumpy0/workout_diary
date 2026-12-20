@@ -7,12 +7,15 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/exercise_entity.dart';
 import '../../domain/entities/exercise_search_criteria.dart';
 import '../../domain/providers/exercise_domain_providers.dart';
-import 'muscle_images.dart';
+import '../widgets/exercise_list_item.dart';
+import '../widgets/exercise_search_field.dart';
 import '../providers/exercise_presentation_providers.dart';
 import '../widgets/add_new_exercise_dialog.dart';
 
 class SelectExerciseScreen extends ConsumerStatefulWidget {
-  const SelectExerciseScreen({super.key, required this.onSelect});
+  const SelectExerciseScreen(
+      {super.key, required this.onSelect, this.initialQuery = ''});
+  final String initialQuery;
   final Future<bool> Function(ExerciseEntity) onSelect;
 
   @override
@@ -21,7 +24,8 @@ class SelectExerciseScreen extends ConsumerStatefulWidget {
 }
 
 class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
-  final _searchController = TextEditingController();
+  late final _searchController =
+      TextEditingController(text: widget.initialQuery);
   String? _muscleGroup;
   String? _type;
 
@@ -121,11 +125,6 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
     final types = ref.watch(exerciseTypesProvider);
 
     final colors = context.themeColors;
-    final searchBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: colors.borderColor),
-    );
-
     return Scaffold(
       backgroundColor: colors.backgroundColor,
       appBar: AppPageBar(
@@ -150,36 +149,9 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
                   SliverToBoxAdapter(
                       child: Column(children: [
                     const SizedBox(height: AppConstants.padding10),
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      textInputAction: TextInputAction.search,
-                      style: TextStyle(
-                          fontSize: 15, color: colors.textPrimaryColor),
-                      decoration: InputDecoration(
-                        hintText: 'Поиск упражнений',
-                        hintStyle: TextStyle(
-                            color: colors.textSecondaryColor, fontSize: 15),
-                        prefixIcon: Icon(Icons.search,
-                            color: colors.textSecondaryColor, size: 21),
-                        filled: true,
-                        fillColor: colors.contrastBackgroundColor,
-                        contentPadding: const EdgeInsets.symmetric(
-                            vertical: AppConstants.paddingMedium),
-                        enabledBorder: searchBorder,
-                        focusedBorder: searchBorder.copyWith(
-                            borderSide: BorderSide(
-                                color: colors.accentColor, width: 2)),
-                        suffixIcon: _searchController.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Очистить поиск',
-                                onPressed: () =>
-                                    setState(_searchController.clear),
-                                icon: const Icon(Icons.close),
-                              ),
-                      ),
-                    ),
+                    ExerciseSearchField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {})),
                     const SizedBox(height: AppConstants.paddingLarge),
                     Row(children: [
                       Expanded(
@@ -235,36 +207,10 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
                             itemCount: exercises.length,
                             itemBuilder: (context, index) {
                               final exercise = exercises[index];
-                              final image = muscleImages[exercise.muscleGroup];
-                              return ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                minTileHeight: 75,
-                                horizontalTitleGap: 14,
-                                leading: SizedBox(
-                                    width: 64,
-                                    height: 55,
-                                    child: Center(
-                                      child: image == null
-                                          ? Icon(Icons.fitness_center,
-                                              color: colors.accentColor)
-                                          : Image.asset(
-                                              'assets/muscle_maps/$image.png',
-                                              width: 50,
-                                              height: 55,
-                                              fit: BoxFit.contain,
-                                              excludeFromSemantics: true),
-                                    )),
-                                title: Text(exercise.name,
-                                    style: TextStyle(
-                                        color: colors.textPrimaryColor,
-                                        fontSize: AppConstants.fontSizeBase,
-                                        fontWeight:
-                                            AppConstants.fontWeightSemiBold)),
-                                subtitle: Text(
+                              return ExerciseListItem(
+                                exercise: exercise,
+                                subtitle:
                                     '${exercise.muscleGroup} · ${exercise.type}',
-                                    style: TextStyle(
-                                        color: colors.textSecondaryColor,
-                                        fontSize: AppConstants.fontSize13)),
                                 onTap: () async {
                                   final saved = await widget.onSelect(exercise);
                                   if (saved && mounted) {

@@ -19,6 +19,6 @@ abstract class SetRepository {
   /// Обновить подход
   Future<bool> updateSet(SetEntity set);
 
-  /// Удалить подход
+  /// Удалить подход активной тренировки и оставшиеся пустыми записи упражнения и тренировки
   Future<int> deleteSet(int setId);
 }

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_page_bar.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../exercises/presentation/pages/select_exercise_screen.dart';
-import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
 import '../../../history/presentation/providers/history_providers.dart';
 import '../../../sets/domain/entities/set_entity.dart';
 import '../../../sets/domain/providers/set_domain_providers.dart';
@@ -14,7 +14,8 @@ import '../../domain/entities/workout_entity.dart';
 import '../../domain/entities/workout_exercise_entity.dart';
 import '../../domain/providers/workout_domain_providers.dart';
 import '../providers/workout_presentation_providers.dart';
-import '../widgets/expandable_exercise_widget.dart';
+import '../widgets/workout_exercises_view.dart';
+import '../widgets/workout_session_view.dart';
 
 class AddWorkoutScreen extends ConsumerWidget {
   const AddWorkoutScreen({super.key});
@@ -54,11 +55,43 @@ class _AddWorkoutContent extends ConsumerStatefulWidget {
 }
 
 class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
-  List<WorkoutExerciseEntity> get _workoutExercises =>
-      widget.currentWorkout?.workoutExercises ?? const [];
+  static const _days = [
+    'Понедельник',
+    'Вторник',
+    'Среда',
+    'Четверг',
+    'Пятница',
+    'Суббота',
+    'Воскресенье'
+  ];
+
+  bool _busy = false;
+
+  Future<void> _openCatalog([String query = '']) async {
+    await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SelectExerciseScreen(
+              initialQuery: query.trim(), onSelect: _openSetForm),
+        ));
+  }
+
+  Future<void> _deleteSet(SetEntity set) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await ref.read(deleteSetUseCaseProvider)(set.setId);
+      if (mounted) ref.invalidate(currentWorkoutWithDetailsProvider);
+    } catch (error) {
+      if (mounted) _showErrorSnackBar('Не удалось удалить подход');
+    } finally {
+      _busy = false;
+    }
+  }
 
   Future<bool> _openSetForm(ExerciseEntity exercise,
       {WorkoutExerciseEntity? item, SetEntity? initialSet}) async {
+    if (_busy) return false;
     final result = await Navigator.push<SetFormData>(
       context,
       MaterialPageRoute(
@@ -108,6 +141,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       return;
     }
 
+    if (_busy) return;
+    _busy = true;
     try {
       final completeWorkoutUseCase = ref.read(completeWorkoutUseCaseProvider);
       await completeWorkoutUseCase(widget.currentWorkout!.workoutId);
@@ -127,6 +162,8 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
       }
     } catch (e) {
       if (mounted) _showErrorSnackBar('Ошибка при сохранении тренировки');
+    } finally {
+      _busy = false;
     }
   }
 
@@ -141,152 +178,54 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final workout = widget.currentWorkout;
     return Scaffold(
+      backgroundColor: colors.backgroundColor,
+      appBar: AppPageBar(
+        showBackButton: false,
+        title: workout == null
+            ? 'Упражнения'
+            : _days[workout.createdAt.toLocal().weekday - 1],
+        action: workout == null
+            ? null
+            : (
+                icon: Icons.check,
+                tooltip: 'Завершить тренировку',
+                onPressed: _completeWorkout,
+              ),
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: widget.currentWorkout == null
-                  ? _buildEmptyState()
-                  : _buildWorkoutContent(),
-            ),
-            _buildFooter(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppConstants.paddingXLarge),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppConstants.paddingXLarge),
-              decoration: BoxDecoration(
-                color: context.themeColors.accentColor
-                    .withValues(alpha: AppConstants.opacityMedium),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.add_circle_outline,
-                size: AppConstants.iconSizeXXXLarge,
-                color: context.themeColors.accentColor,
-              ),
-            ),
-            const SizedBox(height: AppConstants.paddingXXLarge),
-            Text(
-              'Начните новую тренировку',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppConstants.paddingXLarge),
-            Text(
-              'Нажмите "Добавить упражнение" внизу,\nчтобы начать',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: context.themeColors.tertiaryTextColor,
+        child: Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppConstants.paddingXLarge),
+            child: workout == null
+                ? WorkoutExercisesView(
+                    onSearch: _openCatalog, onSelect: _openSetForm)
+                : WorkoutSessionView(
+                    workout: workout,
+                    onDelete: _deleteSet,
+                    onOpenForm: (exercise, item, set) =>
+                        _openSetForm(exercise, item: item, initialSet: set),
                   ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+          ),
+        )),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: IconButton(
+        tooltip: workout == null ? 'Все упражнения' : 'Добавить упражнение',
+        onPressed: () => _openCatalog(),
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(49),
+          foregroundColor: colors.textPrimaryColor,
+          backgroundColor: colors.surfaceColor,
+          shape:
+              CircleBorder(side: BorderSide(color: colors.contrastBorderColor)),
         ),
-      ),
-    );
-  }
-
-  Widget _buildWorkoutContent() {
-    return ListView.builder(
-      padding: const EdgeInsets.only(
-        top: AppConstants.paddingLarge,
-        bottom: AppConstants.paddingLarge,
-      ),
-      itemCount: _workoutExercises.length,
-      itemBuilder: (context, index) {
-        final item = _workoutExercises[index];
-        final exerciseAsync =
-            ref.watch(getExerciseByIdProvider(item.exerciseId));
-
-        return exerciseAsync.when(
-          data: (exercise) {
-            if (exercise == null) {
-              return const SizedBox.shrink();
-            }
-
-            return ExpandableExerciseWidget(
-              exercise: exercise,
-              sets: item.sets ?? const [],
-              onAddSet: () => _openSetForm(exercise, item: item),
-              onEditSet: (set) =>
-                  _openSetForm(exercise, item: item, initialSet: set),
-              onRemoveExercise: () {},
-            );
-          },
-          loading: () => const Padding(
-            padding: EdgeInsets.all(AppConstants.paddingLarge),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (error, stackTrace) => Padding(
-            padding: const EdgeInsets.all(AppConstants.paddingLarge),
-            child: Text('Ошибка загрузки упражнения: $error'),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildFooter() {
-    return Container(
-      padding: const EdgeInsets.all(AppConstants.paddingLarge),
-      decoration: BoxDecoration(
-        color: context.themeColors.surfaceColor,
-        border: Border(
-          top: BorderSide(
-            color: context.themeColors.borderColor,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          FloatingActionButton(
-            onPressed: widget.currentWorkout != null ? _completeWorkout : null,
-            backgroundColor: context.themeColors.errorColor,
-            elevation: AppConstants.elevationLarge,
-            child: const Icon(Icons.check),
-          ),
-          const SizedBox(width: AppConstants.paddingMedium),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: () async {
-                await Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) =>
-                            SelectExerciseScreen(onSelect: _openSetForm)));
-              },
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                    vertical: AppConstants.padding10),
-                shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(AppConstants.borderRadiusSmall),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.add),
-                  const SizedBox(width: AppConstants.paddingSmall),
-                  const Text(
-                    'Добавить упражнение',
-                    style: TextStyle(fontSize: AppConstants.fontSizeMedium),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        icon: Icon(workout == null ? Icons.more_horiz : Icons.add),
       ),
     );
   }

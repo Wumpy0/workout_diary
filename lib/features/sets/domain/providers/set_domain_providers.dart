@@ -12,3 +12,8 @@ final updateSetUseCaseProvider = Provider<UpdateSetUseCase>((ref) {
   final setRepo = ref.watch(setRepositoryProvider);
   return UpdateSetUseCase(setRepository: setRepo);
 });
+
+final deleteSetUseCaseProvider = Provider<DeleteSetUseCase>((ref) {
+  final repository = ref.watch(setRepositoryProvider);
+  return DeleteSetUseCase(setRepository: repository);
+});

@@ -40,7 +40,9 @@ class SetRepositoryImpl implements SetRepository {
       _database.updateSet(_entityToSetData(set));
 
   @override
-  Future<int> deleteSet(int setId) => _database.deleteSet(setId);
+  Future<int> deleteSet(int setId) {
+    return _database.deleteActiveSet(setId);
+  }
 
   /// Преобразовать SetData из БД в SetEntity
   SetEntity _setDataToEntity(SetData data) => SetEntity(

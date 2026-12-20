@@ -13,6 +13,14 @@ class ExerciseRepositoryImpl implements ExerciseRepository {
   ExerciseRepositoryImpl({required AppDatabase database})
       : _database = database;
 
+  @override
+  Stream<List<ExerciseEntity>> watchRecentExercises(
+      {required int fallbackLimit}) {
+    return _database.watchRecentExercises(fallbackLimit: fallbackLimit).map(
+          (rows) => rows.map(_exerciseDataToEntity).toList(),
+        );
+  }
+
   /// Получить все упражнения
   @override
   Future<List<ExerciseEntity>> getAllExercises() async {

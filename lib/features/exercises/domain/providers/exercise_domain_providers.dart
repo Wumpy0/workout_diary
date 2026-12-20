@@ -30,3 +30,9 @@ final watchExercisesByCriteriaUseCaseProvider =
   final exerciseRepo = ref.watch(exerciseRepositoryProvider);
   return WatchExercisesByCriteriaUseCase(exerciseRepository: exerciseRepo);
 });
+
+final watchRecentExercisesUseCaseProvider =
+    Provider<WatchRecentExercisesUseCase>((ref) {
+  final repository = ref.watch(exerciseRepositoryProvider);
+  return WatchRecentExercisesUseCase(exerciseRepository: repository);
+});

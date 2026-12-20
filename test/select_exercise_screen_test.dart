@@ -84,6 +84,10 @@ void main() {
       expect(find.text('Жим гантелей'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Тяга');
       await tester.pumpAndSettle();
+      final input = tester.widget<InputDecorator>(find.byType(InputDecorator));
+      expect(input.isFocused, isTrue);
+      expect(input.decoration.focusedBorder, input.decoration.enabledBorder);
+      expect(input.decoration.focusedBorder, isA<OutlineInputBorder>());
       expect(find.text('Упражнения не найдены'), findsOneWidget);
       await tester.tap(find.byTooltip('Очистить поиск'));
       await tester.pumpAndSettle();

@@ -4,9 +4,14 @@ import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
 class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
-  const AppPageBar({super.key, required this.title, this.action});
+  const AppPageBar(
+      {super.key,
+      required this.title,
+      this.action,
+      this.showBackButton = true});
 
   final String title;
+  final bool showBackButton;
   final ({IconData icon, String tooltip, VoidCallback onPressed})? action;
 
   @override
@@ -27,13 +32,19 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: AppConstants.elevationNone,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      automaticallyImplyLeading: false,
       leadingWidth: 72,
-      titleSpacing: AppConstants.paddingMedium,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: AppConstants.paddingXLarge),
-        child: Center(
-            child: BackButton(color: colors.textPrimaryColor, style: style)),
-      ),
+      titleSpacing: showBackButton
+          ? AppConstants.paddingMedium
+          : AppConstants.paddingXLarge,
+      leading: showBackButton
+          ? Padding(
+              padding: const EdgeInsets.only(left: AppConstants.paddingXLarge),
+              child: Center(
+                  child:
+                      BackButton(color: colors.textPrimaryColor, style: style)),
+            )
+          : null,
       title: Text(title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,

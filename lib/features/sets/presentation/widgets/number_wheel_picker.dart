@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../format_set_number.dart';
 
 class NumberWheelPicker extends StatefulWidget {
@@ -142,11 +143,11 @@ class _NumberWheelPickerState extends State<NumberWheelPicker> {
                 contentPadding: const EdgeInsets.symmetric(vertical: 7),
                 filled: true,
                 fillColor: colors.accentSurfaceColor,
-                enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: colors.accentBorderColor)),
                 errorMaxLines: 2,
-              ),
+              ).withFieldBorder(OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: colors.accentBorderColor),
+              )),
               autovalidateMode: AutovalidateMode.onUserInteraction,
               validator: (text) => _parseValue(text ?? '') != null
                   ? null

@@ -329,6 +329,28 @@ class AppDatabase extends _$AppDatabase {
   /// Получить все упражнения
   Future<List<ExerciseData>> getAllExercises() => select(exercises).get();
 
+  /// Пока нет истории, показываем начало каталога вместо пустого списка.
+  Stream<List<ExerciseData>> watchRecentExercises({required int fallbackLimit}) {
+    return customSelect(
+      '''
+      WITH recent AS (
+        SELECT we.exercise_id, MAX(w.completed_at) AS last_used
+        FROM workout_exercises we
+        JOIN workouts w ON w.workout_id = we.workout_id
+        WHERE w.completed_at IS NOT NULL
+        GROUP BY we.exercise_id
+      )
+      SELECT e.* FROM exercises e
+      LEFT JOIN recent r ON r.exercise_id = e.exercise_id
+      WHERE r.exercise_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM recent)
+      ORDER BY r.last_used DESC, e.normalized_name, e.exercise_id
+      LIMIT CASE WHEN EXISTS (SELECT 1 FROM recent) THEN -1 ELSE ? END
+      ''',
+      variables: [Variable.withInt(fallbackLimit)],
+      readsFrom: {exercises, workoutExercises, workouts},
+    ).map((row) => exercises.map(row.data)).watch();
+  }
+
   /// Получить все группы мышц
   Stream<List<String>> watchExerciseMuscleGroups() {
     final column = exercises.muscleGroup;
@@ -588,7 +610,33 @@ class AppDatabase extends _$AppDatabase {
     return rowsAffected > 0;
   }
 
-  /// Удалить подход
+  /// Удаляет подход только из активной тренировки и очищает пустые связи.
+  Future<int> deleteActiveSet(int setId) {
+    return transaction(() async {
+      final query = select(sets).join([
+        innerJoin(
+          workoutExercises,
+          workoutExercises.workoutExerciseId.equalsExp(sets.workoutExerciseId),
+        ),
+        innerJoin(
+          workouts,
+          workouts.workoutId.equalsExp(workoutExercises.workoutId),
+        ),
+      ])..where(sets.setId.equals(setId) & workouts.completedAt.isNull());
+      final row = await query.getSingleOrNull();
+      if (row == null) return 0;
+      final item = row.readTable(workoutExercises);
+      final count = await deleteSet(setId);
+      if ((await getSetsForExercise(item.workoutExerciseId)).isEmpty) {
+        await removeExerciseFromWorkout(item.workoutExerciseId);
+        if ((await getExercisesInWorkout(item.workoutId)).isEmpty) {
+          await deleteWorkout(item.workoutId);
+        }
+      }
+      return count;
+    });
+  }
+
   Future<int> deleteSet(int setId) =>
       (delete(sets)..where((s) => s.setId.equals(setId))).go();
 

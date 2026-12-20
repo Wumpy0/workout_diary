@@ -137,13 +137,10 @@ class _SetFormScreenState extends State<SetFormScreen> {
   Widget _buildFields() {
     final colors = context.themeColors;
     final decoration = InputDecoration(
-        filled: true,
-        fillColor: colors.surfaceColor,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: colors.borderColor)));
+      filled: true,
+      fillColor: colors.surfaceColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    );
 
     const label = TextStyle(fontWeight: AppConstants.fontWeightSemiBold);
     return Form(
