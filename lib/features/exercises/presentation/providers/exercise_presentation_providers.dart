@@ -4,11 +4,15 @@ import '../../domain/entities/exercise_search_criteria.dart';
 import '../../domain/entities/exercise_entity.dart';
 import '../../domain/providers/exercise_domain_providers.dart';
 
-/// Stream всех упражнений (реактивно обновляется при изменении БД)
-/// Presentation слой: для UI
-final exercisesStreamProvider = StreamProvider<List<ExerciseEntity>>((ref) {
-  final watchAllExercisesUseCase = ref.watch(watchAllExercisesUseCaseProvider);
-  return watchAllExercisesUseCase();
+final exerciseMuscleGroupsProvider =
+    StreamProvider.autoDispose<List<String>>((ref) {
+  final watchOptions = ref.watch(watchExerciseMuscleGroupsUseCaseProvider);
+  return watchOptions();
+});
+
+final exerciseTypesProvider = StreamProvider.autoDispose<List<String>>((ref) {
+  final watchOptions = ref.watch(watchExerciseTypesUseCaseProvider);
+  return watchOptions();
 });
 
 final exerciseSearchProvider = StreamProvider.autoDispose
@@ -24,4 +28,3 @@ final getExerciseByIdProvider = FutureProvider.autoDispose
   final getExerciseByIdUseCase = ref.watch(getExerciseByIdUseCaseProvider);
   return getExerciseByIdUseCase(exerciseId);
 });
-

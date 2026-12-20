@@ -7,6 +7,52 @@ import 'package:workout_app/features/exercises/presentation/pages/select_exercis
 import 'package:workout_app/features/exercises/presentation/providers/exercise_presentation_providers.dart';
 
 void main() {
+  testWidgets('Ошибка группы не мешает выбрать тип и повторить загрузку',
+      (tester) async {
+    var attempts = 0;
+    String? selectedType;
+    String? selectedGroup;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          exerciseMuscleGroupsProvider.overrideWith((ref) => ++attempts == 1
+              ? Stream<List<String>>.error(Exception('Ошибка'))
+              : Stream.value(['Спина'])),
+          exerciseTypesProvider
+              .overrideWith((ref) => Stream.value(['Базовое'])),
+          exerciseSearchProvider.overrideWith((ref, criteria) {
+            selectedType = criteria.type;
+            selectedGroup = criteria.muscleGroup;
+            return Stream.value(<ExerciseEntity>[]);
+          }),
+        ],
+        child: MaterialApp(
+            theme: AppTheme.light,
+            home: SelectExerciseScreen(onSelect: (_) async => false))));
+    await tester.pumpAndSettle();
+    Future<void> tap(String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byType(TextField), 'Тяга');
+    await tester.pumpAndSettle();
+    await tap('Тип упражнения');
+    await tap('Базовое');
+    expect(selectedType, 'Базовое');
+    await tap('Повторить');
+    await tap('Группа мышц');
+    await tap('Спина');
+    expect(selectedGroup, 'Спина');
+    await tap('Спина');
+    await tap('Все группы мышц');
+    expect(selectedGroup, isNull);
+    expect(selectedType, 'Базовое');
+    await tap('Базовое');
+    await tap('Все типы');
+    expect(selectedType, isNull);
+    expect(attempts, 2);
+  });
+
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     testWidgets('Поиск и очистка на узком экране, ${theme.brightness}',
         (tester) async {
@@ -22,7 +68,10 @@ void main() {
       ];
       await tester.pumpWidget(ProviderScope(
           overrides: [
-            exercisesStreamProvider.overrideWith((ref) => Stream.value(items)),
+            exerciseMuscleGroupsProvider
+                .overrideWith((ref) => Stream.value(['Грудь'])),
+            exerciseTypesProvider
+                .overrideWith((ref) => Stream.value(['Базовое'])),
             exerciseSearchProvider.overrideWith((ref, criteria) => Stream.value(
                 items
                     .where((item) => item.name.contains(criteria.query))

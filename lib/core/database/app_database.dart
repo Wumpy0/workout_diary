@@ -329,8 +329,23 @@ class AppDatabase extends _$AppDatabase {
   /// Получить все упражнения
   Future<List<ExerciseData>> getAllExercises() => select(exercises).get();
 
-  /// Получить все упражнения (Stream для реактивности)
-  Stream<List<ExerciseData>> watchAllExercises() => select(exercises).watch();
+  /// Получить все группы мышц
+  Stream<List<String>> watchExerciseMuscleGroups() {
+    final column = exercises.muscleGroup;
+    final query = selectOnly(exercises, distinct: true)
+      ..addColumns([column])
+      ..orderBy([OrderingTerm.asc(column)]);
+    return query.map((row) => row.read(column)!).watch();
+  }
+
+  /// Получить все типы упражнений
+  Stream<List<String>> watchExerciseTypes() {
+    final column = exercises.type;
+    final query = selectOnly(exercises, distinct: true)
+      ..addColumns([column])
+      ..orderBy([OrderingTerm.asc(column)]);
+    return query.map((row) => row.read(column)!).watch();
+  }
 
   /// Получить упражнения по фильтру
   Stream<List<ExerciseData>> watchExercisesByCriteria({

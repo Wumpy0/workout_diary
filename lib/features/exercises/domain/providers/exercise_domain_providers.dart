@@ -3,10 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers/exercise_data_providers.dart';
 import '../usecases/exercise_use_cases.dart';
 
-final watchAllExercisesUseCaseProvider =
-    Provider<WatchAllExercisesUseCase>((ref) {
+final watchExerciseMuscleGroupsUseCaseProvider =
+    Provider<WatchExerciseMuscleGroupsUseCase>((ref) {
   final exerciseRepo = ref.watch(exerciseRepositoryProvider);
-  return WatchAllExercisesUseCase(exerciseRepository: exerciseRepo);
+  return WatchExerciseMuscleGroupsUseCase(exerciseRepository: exerciseRepo);
+});
+
+final watchExerciseTypesUseCaseProvider =
+    Provider<WatchExerciseTypesUseCase>((ref) {
+  final exerciseRepo = ref.watch(exerciseRepositoryProvider);
+  return WatchExerciseTypesUseCase(exerciseRepository: exerciseRepo);
 });
 
 final getExerciseByIdUseCaseProvider = Provider<GetExerciseByIdUseCase>((ref) {

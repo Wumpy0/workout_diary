@@ -55,7 +55,7 @@ flowchart TD
 | Feature | Провайдеры |
 | --- | --- |
 | Home | `watchWorkoutActivityUseCaseProvider`, `watchStrengthIndexUseCaseProvider` |
-| Exercises | `watchAllExercisesUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
+| Exercises | `watchExerciseMuscleGroupsUseCaseProvider`, `watchExerciseTypesUseCaseProvider`, `watchExercisesByCriteriaUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
 | Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider` |
 | Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
@@ -69,7 +69,9 @@ flowchart TD
 
 | Провайдер | Тип / результат | Для чего |
 | --- | --- | --- |
-| `exercisesStreamProvider` | `StreamProvider<List<ExerciseEntity>>` | Следит за списком упражнений через `watchAllExercisesUseCaseProvider`. |
+| `exerciseMuscleGroupsProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные группы мышц через `watchExerciseMuscleGroupsUseCaseProvider`. |
+| `exerciseTypesProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные типы упражнений через `watchExerciseTypesUseCaseProvider`. |
+| `exerciseSearchProvider(criteria)` | `StreamProvider.autoDispose.family<List<ExerciseEntity>, ExerciseSearchCriteria>` | Результаты поиска через `watchExercisesByCriteriaUseCaseProvider`. Фильтры получают варианты независимо от поиска. |
 | `getExerciseByIdProvider(id)` | `FutureProvider.autoDispose.family<ExerciseEntity?, int>` | Загружает одно упражнение по ID; экземпляр привязан к ID и может освобождаться, когда на него больше не подписаны. |
 
 ### Profile

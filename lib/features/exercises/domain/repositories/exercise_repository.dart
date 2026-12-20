@@ -8,8 +8,11 @@ abstract class ExerciseRepository {
   /// Получить все упражнения
   Future<List<ExerciseEntity>> getAllExercises();
 
-  /// Следить за изменениями всех упражнений в реальном времени
-  Stream<List<ExerciseEntity>> watchAllExercises();
+  /// Отсортированные уникальные значения групп мышц
+  Stream<List<String>> watchExerciseMuscleGroups();
+
+  /// Отсортированные уникальные значения типов упражнений
+  Stream<List<String>> watchExerciseTypes();
 
   /// Получить упражнения по фильтру
   Stream<List<ExerciseEntity>> watchExercisesByCriteria(

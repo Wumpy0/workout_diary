@@ -51,8 +51,6 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
           description: exerciseData['description'] as String,
         );
 
-        ref.invalidate(exercisesStreamProvider);
-
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -119,20 +117,8 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
 
     final exercisesAsync = ref.watch(exerciseSearchProvider(criteria));
 
-    final catalogAsync = ref.watch(exercisesStreamProvider);
-    final catalog = catalogAsync.asData?.value;
-
-    final groups = (catalog ?? const [])
-        .map((exercise) => exercise.muscleGroup)
-        .toSet()
-        .toList()
-      ..sort();
-
-    final types = (catalog ?? const [])
-        .map((exercise) => exercise.type)
-        .toSet()
-        .toList()
-      ..sort();
+    final groups = ref.watch(exerciseMuscleGroupsProvider);
+    final types = ref.watch(exerciseTypesProvider);
 
     final colors = context.themeColors;
     final searchBorder = OutlineInputBorder(
@@ -200,8 +186,11 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
                           flex: 100,
                           child: _FilterLabel(
                             _muscleGroup ?? 'Группа мышц',
-                            onTap: () => _pickFilter(
-                              options: groups,
+                            options: groups,
+                            onRetry: () =>
+                                ref.invalidate(exerciseMuscleGroupsProvider),
+                            onSelect: (values) => _pickFilter(
+                              options: values,
                               selected: _muscleGroup,
                               allLabel: 'Все группы мышц',
                               onSelected: (value) =>
@@ -213,8 +202,11 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
                           flex: 106,
                           child: _FilterLabel(
                             _type ?? 'Тип упражнения',
-                            onTap: () => _pickFilter(
-                              options: types,
+                            options: types,
+                            onRetry: () =>
+                                ref.invalidate(exerciseTypesProvider),
+                            onSelect: (values) => _pickFilter(
+                              options: values,
                               selected: _type,
                               allLabel: 'Все типы',
                               onSelected: (value) =>
@@ -296,16 +288,29 @@ class _SelectExerciseScreenState extends ConsumerState<SelectExerciseScreen> {
 }
 
 class _FilterLabel extends StatelessWidget {
-  const _FilterLabel(this.label, {required this.onTap});
+  const _FilterLabel(this.label,
+      {required this.options, required this.onRetry, required this.onSelect});
 
   final String label;
-  final VoidCallback onTap;
+  final AsyncValue<List<String>> options;
+  final VoidCallback onRetry;
+  final ValueChanged<List<String>> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
+    if (options.hasError) {
+      return TextButton.icon(
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh),
+        label: Text('Повторить',
+            semanticsLabel: 'Не удалось загрузить $label. Повторить'),
+      );
+    }
+    final values = options.asData?.value;
     return OutlinedButton(
-      onPressed: onTap,
+      onPressed:
+          values == null || values.isEmpty ? null : () => onSelect(values),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 40),
         padding:
