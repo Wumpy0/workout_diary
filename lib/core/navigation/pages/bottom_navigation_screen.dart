@@ -4,7 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../features/home/presentation/pages/home_screen.dart';
 import '../../../features/profile/presentation/pages/profile_screen.dart';
-import '../../../features/workout/presentation/pages/add_workout_screen.dart';
+import '../../../features/workout/presentation/pages/workout_screen.dart';
 
 class BottomNavigationScreen extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -44,7 +44,7 @@ class _BottomNavigationScreenState
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
-        children: const [HomeScreen(), AddWorkoutScreen(), ProfileScreen()],
+        children: const [HomeScreen(), WorkoutScreen(), ProfileScreen()],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(

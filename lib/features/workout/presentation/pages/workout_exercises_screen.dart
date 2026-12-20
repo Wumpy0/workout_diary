@@ -3,24 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_page_bar.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
 import '../../../exercises/presentation/widgets/exercise_list_item.dart';
 import '../../../exercises/presentation/widgets/exercise_search_field.dart';
+import '../widgets/workout_scaffold.dart';
 
-class WorkoutExercisesView extends ConsumerStatefulWidget {
-  const WorkoutExercisesView(
+class WorkoutExercisesScreen extends ConsumerStatefulWidget {
+  const WorkoutExercisesScreen(
       {super.key, required this.onSearch, required this.onSelect});
   final ValueChanged<String> onSearch;
   final ValueChanged<ExerciseEntity> onSelect;
 
   @override
-  ConsumerState<WorkoutExercisesView> createState() {
-    return _WorkoutExercisesViewState();
+  ConsumerState<WorkoutExercisesScreen> createState() {
+    return _WorkoutExercisesScreenState();
   }
 }
 
-class _WorkoutExercisesViewState extends ConsumerState<WorkoutExercisesView> {
+class _WorkoutExercisesScreenState
+    extends ConsumerState<WorkoutExercisesScreen> {
   final _controller = TextEditingController();
 
   @override
@@ -32,43 +35,50 @@ class _WorkoutExercisesViewState extends ConsumerState<WorkoutExercisesView> {
   @override
   Widget build(BuildContext context) {
     final recent = ref.watch(recentExercisesProvider);
-    return CustomScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        SliverToBoxAdapter(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SizedBox(height: AppConstants.padding10),
-          ExerciseSearchField(
-              controller: _controller, onSubmitted: widget.onSearch),
-          const Center(child: _ExerciseTabs()),
-        ])),
-        recent.when<Widget>(
-          loading: () => const SliverToBoxAdapter(
-              child: Center(child: CircularProgressIndicator())),
-          error: (_, stack) => SliverToBoxAdapter(
-              child: TextButton(
-                  onPressed: () => ref.invalidate(recentExercisesProvider),
-                  child: const Text(
-                      'Не удалось загрузить упражнения. Повторить'))),
-          data: (items) => items.isEmpty
-              ? const SliverToBoxAdapter(child: Text('Упражнения не найдены'))
-              : SliverList.builder(
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final exercise = items[index];
-                    return ExerciseListItem(
-                        exercise: exercise,
-                        subtitle: exercise.muscleGroup,
-                        expanded: false,
-                        onTap: () {
-                          FocusScope.of(context).unfocus();
-                          widget.onSelect(exercise);
-                        });
-                  }),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 96)),
-      ],
+    return WorkoutScaffold(
+      appBar: const AppPageBar(title: 'Упражнения', showBackButton: false),
+      buttonIcon: Icons.more_horiz,
+      buttonTooltip: 'Все упражнения',
+      onPressed: () => widget.onSearch(''),
+      body: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverToBoxAdapter(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                const SizedBox(height: AppConstants.padding10),
+                ExerciseSearchField(
+                    controller: _controller, onSubmitted: widget.onSearch),
+                const Center(child: _ExerciseTabs()),
+              ])),
+          recent.when<Widget>(
+            loading: () => const SliverToBoxAdapter(
+                child: Center(child: CircularProgressIndicator())),
+            error: (_, stack) => SliverToBoxAdapter(
+                child: TextButton(
+                    onPressed: () => ref.invalidate(recentExercisesProvider),
+                    child: const Text(
+                        'Не удалось загрузить упражнения. Повторить'))),
+            data: (items) => items.isEmpty
+                ? const SliverToBoxAdapter(child: Text('Упражнения не найдены'))
+                : SliverList.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final exercise = items[index];
+                      return ExerciseListItem(
+                          exercise: exercise,
+                          subtitle: exercise.muscleGroup,
+                          expanded: false,
+                          onTap: () {
+                            FocusScope.of(context).unfocus();
+                            widget.onSelect(exercise);
+                          });
+                    }),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 96)),
+        ],
+      ),
     );
   }
 }

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>История тренировок</title>
+<style>
+/* lib/core/theme/app_colors.dart */
+:root{--activityInactive:#25242c;--activityActive:#b492e3;--activityToday:#d5b9fc;--activityFuture:#343139;--activityLabel:#aaa7b5;--accent:#d2bff8}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a1e;color:#f0f0f2;font:15px "Segoe UI",sans-serif;min-height:100dvh;display:grid;place-items:center}
+.phone{width:min(376px,100%);height:min(780px,100dvh);background:#030303;border:1px solid #3b3b44;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:46px;flex:none;display:flex;justify-content:space-between;padding:15px 25px 0;font-size:12px}
+h1{font-size:30px;font-weight:650;margin:12px 28px 17px}
+.gesture{position:absolute;bottom:7px;left:calc(50% - 48px);width:96px;height:4px;background:#3b3b44;border-radius:5px}
+summary{display:grid;grid-template-columns:42px minmax(0,1fr) 12px;align-items:center;gap:26px;min-height:75px;list-style:none;cursor:pointer;padding:0 2px}
+summary::-webkit-details-marker{display:none}
+summary img{display:block;width:40px;height:45px;object-fit:contain}
+summary strong{display:block;font-size:16px;font-weight:650}
+summary small{display:block;margin-top:3px;color:#a2a2ad;font-size:13px}
+.chevron{width:12px;height:12px;color:#a2a2ad;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+details[open] > summary > .chevron{transform:rotate(90deg)}
+.workout + .workout{margin-top:10px}
+.workout{position:relative}
+.workout-title{display:grid;grid-template-columns:1fr 12px;gap:8px;min-height:48px;margin:0;padding:8px 12px;background:#1a1a1e;border-radius:12px;color:var(--accent);font-weight:600;font-size:14px;align-items:center}
+.pencil{position:absolute;top:2px;right:30px;width:44px;height:44px;color:var(--activityLabel);display:grid;place-items:center}
+h2 + .pencil{right:4px}
+.pencil svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.pencil:hover{color:var(--accent)}
+#editor{max-width:100%;max-height:100dvh;padding:0;color:inherit}
+#editor:not([open]){display:none}
+#editor::backdrop{background:#1a1a1e}
+#editor form{display:flex;flex-direction:column;min-height:0;flex:1}
+#editor header{padding:10px 24px 20px}
+#editor button{color:var(--accent);font-size:14px;min-height:44px}
+#editor h2{margin:0;font-size:21px}
+#editor p{color:var(--activityLabel);margin:4px 0 0;font-size:13px}
+#editor h3{font-size:16px;margin:20px 0 10px}
+#editor .set-fields{display:grid;grid-template-columns:22px 1fr auto 1fr auto;align-items:center;gap:8px;margin-bottom:8px;color:var(--activityLabel);font-size:13px}
+#editor input{min-width:0;width:100%;padding:10px;background:#1a1a1e;color:inherit;border:1px solid #3b3b44;border-radius:9px;font:inherit}
+.sets{display:grid;gap:5px;list-style:none;margin:0;padding:0}
+.sets li{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 2px 0 8px;font-variant-numeric:tabular-nums}
+.number{color:#aaa7b5;font-size:12px;min-width:16px;text-align:center}
+.set-value{display:flex;align-items:baseline;gap:6px;font-weight:600}
+.set-multiplier{color:#aaa7b5;font-size:12px;font-weight:400}
+.set-unit{color:#aaa7b5;font-size:12px}
+.set-list{margin:2px 0 10px;padding:8px;border-radius:13px;background:#101013}
+button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--accent)}
+header{padding:0 24px;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:8px 0 2px}
+#month{color:var(--activityLabel);font-size:14px}
+#reset{color:var(--accent);background:#242429;border-radius:12px;padding:9px 13px;font-size:13px;font-weight:600}
+.week{display:grid;grid-template-columns:repeat(9,1fr);margin:18px 8px 0;padding-bottom:22px}
+.step{color:var(--accent);padding-top:18px}
+.step svg{width:20px;fill:none;stroke:currentColor;stroke-width:2}
+.date{position:relative;font-size:11px;color:var(--activityLabel)}
+.date b{display:grid;place-items:center;width:min(32px,82%);aspect-ratio:1;margin:7px auto 0;border-radius:7px;background:var(--activityInactive);color:#f0f0f2;font-size:15px}
+.date.trained b{background:var(--activityActive);color:#181121}
+.date.future b{background:transparent;border:1px dashed var(--activityFuture);color:var(--activityLabel)}
+.date[aria-current=date] b{outline:1px solid var(--activityToday);outline-offset:1px}
+.date[aria-pressed=true]::after{content:"";position:absolute;bottom:-11px;left:30%;width:40%;height:3px;background:var(--accent);border-radius:4px}
+.exercises{flex:1;overflow:auto;scrollbar-width:none;padding:10px 24px 28px}
+.empty{text-align:center;margin-top:35%;color:var(--activityLabel)}
+.empty svg{display:block;width:48px;margin:0 auto 15px;stroke:var(--accent);fill:none}
+</style>
+<main class="phone">
+  <div class="status" aria-hidden="true"><span>10:30</span><span>▮▮▮ ▰</span></div>
+  <header>
+    <div><h1>История</h1><div id="month" aria-live="polite"></div></div>
+    <button id="reset">Сегодня</button>
+  </header>
+  <div class="week" role="group" aria-label="Неделя">
+    <button class="step" aria-label="Предыдущая неделя"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="step" aria-label="Следующая неделя"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="exercises" aria-label="Упражнения"></div>
+  <div class="gesture" aria-hidden="true"></div>
+</main>
+<dialog class="phone" id="editor" aria-labelledby="editor-title">
+  <div class="status" aria-hidden="true"><span>10:30</span><span>▮▮▮ ▰</span></div>
+  <form>
+    <header>
+      <button type="button" id="cancel">Отмена</button>
+      <button type="submit">Сохранить</button>
+    </header>
+    <div class="exercises">
+      <h2 id="editor-title"></h2>
+      <p></p>
+      <div id="fields"></div>
+    </div>
+  </form>
+</dialog>
+<script>
+  const exercises = [
+    {name: "Жим гантелей", muscle: "chest", sets: [[10, 12], [12, 10]]},
+    {name: "Тяга верхнего блока", muscle: "back", sets: [[10, 20], [20, 15]], open: true},
+    {name: "Приседания", muscle: "quadriceps", sets: [[30, 12], [40, 10], [40, 10]]},
+    {name: "Жим гантелей сидя", muscle: "shoulders", sets: [[8, 12], [10, 10]]},
+    {name: "Сгибание рук", muscle: "biceps", sets: [[8, 12], [10, 10]]},
+    {name: "Разгибание рук", muscle: "triceps", sets: [[10, 12], [12, 10]]},
+    {name: "Разведение гантелей", muscle: "shoulders", sets: [[6, 15], [8, 12]]}
+  ];
+  const chevron = '<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 3 3 3-3 3"/></svg>';
+  // Same demo calendar as home-workout-activity.html.
+  const demoWeeks = [[1, 4], [2], [], [0, 3], [1, 5], [], [1, 3], [0, 2, 5], [2, 4], [0, 4], [1, 3], [0, 2]];
+  const today = 79; // 9 December 2026, counting from Monday 21 September
+  const date = offset => new Date(2026, 8, 21 + offset, 12);
+  const trained = offset => demoWeeks[Math.floor(offset / 7)]?.includes(offset % 7);
+  const list = document.querySelector('.exercises');
+  const [prev, next] = document.querySelectorAll('.step');
+  const sessions = new Map();
+  let selected = today;
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((label, i) => {
+    const button = document.createElement('button');
+    button.innerHTML = label + '<b></b>';
+    button.onclick = () => select(Math.floor(selected / 7) * 7 + i);
+    next.before(button);
+    return button;
+  });
+  prev.onclick = () => select(selected - 7);
+  next.onclick = () => select(selected + 7);
+  document.querySelector('#reset').onclick = () => select(today);
+
+  function select(offset) {
+    selected = offset;
+    const month = date(offset).toLocaleString('ru', {month:'long'});
+    document.querySelector('#month').textContent = month[0].toUpperCase() + month.slice(1) + ' ' + date(offset).getFullYear();
+    days.forEach((button, i) => {
+      const day = Math.floor(offset / 7) * 7 + i;
+      button.className = 'date' + (trained(day) ? ' trained' : day > today ? ' future' : '');
+      button.setAttribute('aria-current', day === today ? 'date' : 'false');
+      button.setAttribute('aria-pressed', day === offset);
+      button.setAttribute('aria-label', date(day).toLocaleDateString('ru', {dateStyle:'full'}) + (trained(day) ? ', тренировка' : ''));
+      button.firstElementChild.textContent = date(day).getDate();
+    });
+    list.scrollTop = 0;
+    if (!trained(offset)) {
+      list.innerHTML = '<div class="empty"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="22" rx="4"/><path d="M10 3v6M22 3v6M4 13h24M12 20h8"/></svg>В этот день тренировок нет</div>';
+      return;
+    }
+    if (!sessions.has(offset)) sessions.set(offset, structuredClone(offset === today ? [
+      {items:exercises.slice(0, 3)},
+      {items:exercises.slice(3)}
+    ] : [{items:offset % 2 ? exercises.slice(0, 5) : exercises.filter((_, i) => i !== 2 && i !== 4)}]));
+    const workouts = sessions.get(offset);
+    list.innerHTML = workouts.map((workout, index) => {
+      const rows = workout.items.map(exerciseRow).join('');
+      const title = workouts.length === 1 ? 'Тренировка' : 'Тренировка ' + (index + 1);
+      const pencil = `<button class="pencil" data-edit="${index}" aria-label="Редактировать тренировку ${index + 1}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M4 20l4.8-1 11-11a1.7 1.7 0 0 0 0-2.4l-1.4-1.4a1.7 1.7 0 0 0-2.4 0l-11 11z"/></svg>
+      </button>`;
+      if (workouts.length === 1) return `<section class="workout"><h2 class="workout-title">${title}</h2>${pencil}${rows}</section>`;
+      return `<section class="workout"><details ${index === 0 ? 'open' : ''}>
+        <summary class="workout-title">${title}${chevron}</summary>
+        ${rows}
+      </details>${pencil}</section>`;
+    }).join('');
+  }
+
+  function exerciseRow(exercise, exerciseIndex) {
+    return `
+    <details data-exercise="${exerciseIndex}" ${exercise.open ? 'open' : ''}>
+      <summary>
+        <img src="../../../assets/muscle_maps/${exercise.muscle}.png" alt="">
+        <span><strong>${exercise.name}</strong><small>${exercise.sets.length} ${{one: "подход", few: "подхода", many: "подходов"}[new Intl.PluralRules("ru").select(exercise.sets.length)]}</small></span>
+        ${chevron}
+      </summary>
+      <div class="set-list">
+        <ol class="sets">${exercise.sets.map(([weight, reps], index) => `<li><span class="number" aria-hidden="true">${index + 1}</span><span class="set-value"><span>${weight} <small class="set-unit">кг</small></span><span class="set-multiplier" aria-hidden="true">×</span><span>${reps} <small class="set-unit">повт.</small></span></span></li>`).join('')}</ol>
+      </div>
+    </details>`;
+  }
+  const editor = document.querySelector('#editor');
+  const form = editor.querySelector('form');
+  const fields = editor.querySelector('#fields');
+  editor.querySelector('#cancel').onclick = () => editor.close();
+  list.onclick = event => {
+    const button = event.target.closest('.pencil');
+    if (!button) return;
+    const section = button.closest('.workout');
+    const workout = sessions.get(selected)[button.dataset.edit];
+    editor.querySelector('h2').textContent = section.querySelector('.workout-title').textContent;
+    editor.querySelector('p').textContent = date(selected).toLocaleDateString('ru', {dateStyle:'long'});
+    fields.innerHTML = workout.items.map(item => `
+      <h3>${item.name}</h3>
+      ${item.sets.map(([weight, reps], i) => `<div class="set-fields">${i + 1}
+        <input aria-label="Вес, подход ${i + 1}" type="number" min="0" step="any" required value="${weight}"> кг
+        <input aria-label="Повторы, подход ${i + 1}" type="number" min="1" required value="${reps}"> повт.
+      </div>`).join('')}`).join('');
+    form.onsubmit = event => {
+      event.preventDefault();
+      const inputs = fields.querySelectorAll('input');
+      const values = section.querySelectorAll('.set-value > span:not(.set-multiplier)');
+      workout.items.flatMap(item => item.sets).forEach((set, i) => {
+        set.forEach((_, j) => {
+          const index = i * 2 + j;
+          set[j] = inputs[index].valueAsNumber;
+          values[index].firstChild.textContent = set[j] + ' ';
+        });
+      });
+      editor.close();
+    };
+    editor.showModal();
+    editor.querySelector('.exercises').scrollTop = 0;
+  };
+  select(today);
+</script>
+</html>

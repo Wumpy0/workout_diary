@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_page_bar.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../exercises/presentation/pages/select_exercise_screen.dart';
 import '../../../history/presentation/providers/history_providers.dart';
@@ -14,11 +12,11 @@ import '../../domain/entities/workout_entity.dart';
 import '../../domain/entities/workout_exercise_entity.dart';
 import '../../domain/providers/workout_domain_providers.dart';
 import '../providers/workout_presentation_providers.dart';
-import '../widgets/workout_exercises_view.dart';
-import '../widgets/workout_session_view.dart';
+import 'workout_exercises_screen.dart';
+import 'workout_session_screen.dart';
 
-class AddWorkoutScreen extends ConsumerWidget {
-  const AddWorkoutScreen({super.key});
+class WorkoutScreen extends ConsumerWidget {
+  const WorkoutScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,7 +35,7 @@ class AddWorkoutScreen extends ConsumerWidget {
         ),
       ),
       data: (currentWorkout) {
-        return _AddWorkoutContent(
+        return _WorkoutContent(
           currentWorkout: currentWorkout,
         );
       },
@@ -45,16 +43,16 @@ class AddWorkoutScreen extends ConsumerWidget {
   }
 }
 
-class _AddWorkoutContent extends ConsumerStatefulWidget {
+class _WorkoutContent extends ConsumerStatefulWidget {
   final WorkoutEntity? currentWorkout;
 
-  const _AddWorkoutContent({required this.currentWorkout});
+  const _WorkoutContent({required this.currentWorkout});
 
   @override
-  ConsumerState<_AddWorkoutContent> createState() => _AddWorkoutContentState();
+  ConsumerState<_WorkoutContent> createState() => _WorkoutContentState();
 }
 
-class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
+class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
   static const _days = [
     'Понедельник',
     'Вторник',
@@ -178,55 +176,22 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.themeColors;
     final workout = widget.currentWorkout;
-    return Scaffold(
-      backgroundColor: colors.backgroundColor,
-      appBar: AppPageBar(
-        showBackButton: false,
-        title: workout == null
-            ? 'Упражнения'
-            : _days[workout.createdAt.toLocal().weekday - 1],
-        action: workout == null
-            ? null
-            : (
-                icon: Icons.check,
-                tooltip: 'Завершить тренировку',
-                onPressed: _completeWorkout,
-              ),
-      ),
-      body: SafeArea(
-        child: Center(
-            child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppConstants.paddingXLarge),
-            child: workout == null
-                ? WorkoutExercisesView(
-                    onSearch: _openCatalog, onSelect: _openSetForm)
-                : WorkoutSessionView(
-                    workout: workout,
-                    onDelete: _deleteSet,
-                    onOpenForm: (exercise, item, set) =>
-                        _openSetForm(exercise, item: item, initialSet: set),
-                  ),
-          ),
-        )),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: IconButton(
-        tooltip: workout == null ? 'Все упражнения' : 'Добавить упражнение',
-        onPressed: () => _openCatalog(),
-        style: IconButton.styleFrom(
-          fixedSize: const Size.square(49),
-          foregroundColor: colors.textPrimaryColor,
-          backgroundColor: colors.surfaceColor,
-          shape:
-              CircleBorder(side: BorderSide(color: colors.contrastBorderColor)),
-        ),
-        icon: Icon(workout == null ? Icons.more_horiz : Icons.add),
-      ),
+    if (workout == null) {
+      return WorkoutExercisesScreen(
+          onSearch: _openCatalog, onSelect: _openSetForm);
+    }
+    return WorkoutSessionScreen(
+      key: ValueKey(workout.workoutId),
+      title: _days[workout.createdAt.toLocal().weekday - 1],
+      showBackButton: false,
+      actionTooltip: 'Завершить тренировку',
+      onConfirm: _completeWorkout,
+      onAddExercise: _openCatalog,
+      items: workout.workoutExercises ?? const [],
+      onDelete: _deleteSet,
+      onOpenForm: (exercise, item, set) =>
+          _openSetForm(exercise, item: item, initialSet: set),
     );
   }
 }

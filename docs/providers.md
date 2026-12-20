@@ -126,7 +126,7 @@ flowchart TD
 
 - `userWorkoutsStreamProvider` преобразует состояния загрузки и ошибки `userIdProvider` в пустой stream; ошибка в этом месте не попадёт в UI как ошибка `AsyncValue`.
 - `getCompletedWorkoutsUseCaseProvider` в feature истории использует `workoutRepositoryProvider` из workout data-слоя. Так история не создаёт отдельный экземпляр `WorkoutRepositoryImpl`, но напрямую зависит от data-слоя workout.
-- `add_workout_screen.dart` местами читает `databaseProvider` и `userIdProvider` напрямую. Это обход слоя use case; в качестве ориентира для нового кода предпочтительнее вызывать presentation provider/use case, а не обращаться к БД из экрана.
+- `WorkoutScreen` выбирает `WorkoutExercisesScreen` или `WorkoutSessionScreen` по значению `currentWorkoutWithDetailsProvider` и передаёт обработчики действий.
 - `workoutsByMonthProvider` группирует тренировки по `createdAt`, хотя грузит завершённые тренировки. Если в предметной логике датой истории должна быть дата завершения, это место стоит отдельно сверить.
 
 ## Где искать исходники
