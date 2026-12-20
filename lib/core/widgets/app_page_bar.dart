@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+
+import '../constants/app_constants.dart';
+import '../theme/app_colors.dart';
+
+class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
+  const AppPageBar({super.key, required this.title, this.action});
+
+  final String title;
+  final ({IconData icon, String tooltip, VoidCallback onPressed})? action;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(84);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final style = IconButton.styleFrom(
+      fixedSize: const Size.square(48),
+      iconSize: 21,
+      backgroundColor: colors.surfaceColor,
+      shape: CircleBorder(side: BorderSide(color: colors.contrastBorderColor)),
+    );
+    return AppBar(
+      toolbarHeight: preferredSize.height,
+      backgroundColor: colors.backgroundColor,
+      elevation: AppConstants.elevationNone,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      leadingWidth: 72,
+      titleSpacing: AppConstants.paddingMedium,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: AppConstants.paddingXLarge),
+        child: Center(
+            child: BackButton(color: colors.textPrimaryColor, style: style)),
+      ),
+      title: Text(title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+              color: colors.textPrimaryColor,
+              fontSize:
+                  (MediaQuery.sizeOf(context).width * .052).clamp(18.0, 22.0),
+              height: 1.2,
+              fontWeight: AppConstants.fontWeightSemiBold)),
+      actions: [
+        if (action case final button?)
+          Padding(
+              padding: const EdgeInsets.only(right: AppConstants.paddingXLarge),
+              child: IconButton(
+                  tooltip: button.tooltip,
+                  style: style,
+                  onPressed: button.onPressed,
+                  icon: Icon(button.icon, color: colors.accentColor))),
+      ],
+    );
+  }
+}

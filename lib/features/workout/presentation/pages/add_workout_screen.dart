@@ -57,7 +57,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
   List<WorkoutExerciseEntity> get _workoutExercises =>
       widget.currentWorkout?.workoutExercises ?? const [];
 
-  Future<void> _openSetForm(ExerciseEntity exercise,
+  Future<bool> _openSetForm(ExerciseEntity exercise,
       {WorkoutExerciseEntity? item, SetEntity? initialSet}) async {
     final result = await Navigator.push<SetFormData>(
       context,
@@ -99,6 +99,7 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
     if (result != null && mounted) {
       ref.invalidate(currentWorkoutWithDetailsProvider);
     }
+    return result != null;
   }
 
   Future<void> _completeWorkout() async {
@@ -258,18 +259,11 @@ class _AddWorkoutContentState extends ConsumerState<_AddWorkoutContent> {
           Expanded(
             child: ElevatedButton(
               onPressed: () async {
-                final result = await showDialog<ExerciseEntity>(
-                  context: context,
-                  builder: (context) => const Dialog(
-                    insetPadding: EdgeInsets.all(0),
-                    shape: RoundedRectangleBorder(),
-                    child: SelectExerciseScreen(),
-                  ),
-                );
-
-                if (result != null && mounted) {
-                  await _openSetForm(result);
-                }
+                await Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            SelectExerciseScreen(onSelect: _openSetForm)));
               },
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(

@@ -112,17 +112,16 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    Future<void> select() async {
-      await tap(find.text('Добавить упражнение'));
-      await tap(find.byType(ListTile).first);
-    }
-
     await tap(find.text('Тренировки'));
-    await select();
+    await tap(find.text('Добавить упражнение'));
+    final backPosition = t.getCenter(find.byType(BackButton));
+    await tap(find.byType(ListTile).first);
+    expect(t.getCenter(find.byType(BackButton)), backPosition);
     await t.pageBack();
     await t.pumpAndSettle();
+    expect(find.text('Поиск упражнений'), findsOneWidget);
     expect(await db.select(db.workouts).get(), isEmpty);
-    await select();
+    await tap(find.byType(ListTile).first);
     await t.enterText(fields.first, '12.25');
     await tap(button);
     final original = await db.select(db.sets).getSingle();

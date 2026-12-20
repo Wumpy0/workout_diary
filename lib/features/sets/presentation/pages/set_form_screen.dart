@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/widgets/app_page_bar.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../domain/entities/set_entity.dart';
@@ -111,38 +112,9 @@ class _SetFormScreenState extends State<SetFormScreen> {
             absorbing: _isSaving,
             child: Scaffold(
               backgroundColor: colors.backgroundColor,
-              appBar: AppBar(
-                  toolbarHeight: 84,
-                  backgroundColor: colors.backgroundColor,
-                  elevation: AppConstants.elevationNone,
-                  scrolledUnderElevation: 0,
-                  centerTitle: false,
-                  leadingWidth: 72,
-                  titleSpacing: AppConstants.paddingMedium,
-                  leading: Padding(
-                    padding:
-                        const EdgeInsets.only(left: AppConstants.paddingXLarge),
-                    child: Center(
-                        child: BackButton(
-                      color: colors.textPrimaryColor,
-                      style: IconButton.styleFrom(
-                        fixedSize: const Size.square(48),
-                        iconSize: 21,
-                        backgroundColor: colors.surfaceColor,
-                        shape: CircleBorder(
-                            side:
-                                BorderSide(color: colors.contrastBorderColor)),
-                      ),
-                    )),
-                  ),
-                  title: Text(
-                      widget.isEditing ? 'Изменить подход' : 'Добавить подход',
-                      style: TextStyle(
-                          color: colors.textPrimaryColor,
-                          fontSize: (MediaQuery.sizeOf(context).width * .052)
-                              .clamp(18.0, 22.0),
-                          height: 1.2,
-                          fontWeight: AppConstants.fontWeightSemiBold))),
+              appBar: AppPageBar(
+                  title:
+                      widget.isEditing ? 'Изменить подход' : 'Добавить подход'),
               body: SafeArea(
                   bottom: false,
                   child: Center(
