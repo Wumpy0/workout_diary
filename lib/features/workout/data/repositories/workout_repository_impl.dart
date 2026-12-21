@@ -62,17 +62,6 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
       });
 
   @override
-  Future<List<WorkoutEntity>> getWorkouts() async {
-    final workouts = await _database.getWorkouts();
-    return workouts.map(_workoutDataToEntity).toList();
-  }
-
-  @override
-  Stream<List<WorkoutEntity>> watchWorkouts() => _database.watchWorkouts().map(
-        (workouts) => workouts.map(_workoutDataToEntity).toList(),
-      );
-
-  @override
   Future<WorkoutEntity?> getWorkoutById(int workoutId) async {
     final workout = await _database.getWorkoutById(workoutId);
     return workout != null ? _workoutDataToEntity(workout) : null;
@@ -115,20 +104,9 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
       _database.deleteWorkout(workoutId);
 
   @override
-  Future<List<WorkoutEntity>> getCompletedWorkouts() async {
-    final workouts = await _database.getWorkouts();
-    final completed = workouts.where((w) => w.completedAt != null).toList();
-    return completed.map(_workoutDataToEntity).toList();
+  Stream<List<DateTime>> watchCompletedWorkoutDates() {
+    return _database.watchCompletedWorkoutDates();
   }
-
-  @override
-  Stream<List<WorkoutEntity>> watchCompletedWorkouts() =>
-      _database.watchWorkouts().map(
-            (workouts) => workouts
-                .where((w) => w.completedAt != null)
-                .map(_workoutDataToEntity)
-                .toList(),
-          );
 
   WorkoutEntity? _singleWorkoutFromRows(List<TypedResult> rows) {
     final workouts = _workoutsFromRows(rows);

@@ -8,7 +8,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase.inMemory();
-    catalog = await db.getAllExercises();
+    catalog = await (db.select(db.exercises)..limit(3)).get();
   });
   tearDown(() => db.close());
 

@@ -37,7 +37,7 @@ void main() {
     watchDay = WatchDayWorkoutsUseCase(repository: workouts);
     repo = HistoryRepositoryImpl(database: db, workoutRepository: workouts);
     save = SaveWorkoutEditsUseCase(repository: repo);
-    exercise = (await db.getAllExercises()).first;
+    exercise = await (db.select(db.exercises)..limit(1)).getSingle();
   });
   tearDown(() => db.close());
 

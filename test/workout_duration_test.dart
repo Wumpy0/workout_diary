@@ -22,7 +22,7 @@ void main() {
       expect(intensity.read<int>('notnull'), 1);
     }
     final id = await db.createWorkout();
-    final exercise = (await db.getAllExercises()).first;
+    final exercise = await (db.select(db.exercises)..limit(1)).getSingle();
     final entry = await db.addExerciseToWorkout(
         workoutId: id, exerciseId: exercise.exerciseId);
     await db.addSet(

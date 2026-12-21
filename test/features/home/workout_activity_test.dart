@@ -40,7 +40,9 @@ void main() {
   test('Календарь реагирует на завершение и удаление тренировки', () async {
     final db = AppDatabase.inMemory();
     addTearDown(db.close);
-    final id = await db.createWorkout();
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    final id = await db.createWorkout(createdAt: yesterday);
     final watch = WatchWorkoutActivityUseCase(
         workoutRepository: WorkoutRepositoryImpl(database: db));
     final stream = StreamIterator(watch());
@@ -51,7 +53,7 @@ void main() {
     await db
         .updateWorkout(workout.copyWith(completedAt: Value(DateTime.now())));
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current.trainingDays.length, 1);
+    expect(stream.current.trainingDays, {yesterday});
     await db.deleteWorkout(id);
     expect(await stream.moveNext(), isTrue);
     expect(stream.current.trainingDays, isEmpty);

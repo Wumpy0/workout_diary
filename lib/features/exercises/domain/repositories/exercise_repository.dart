@@ -8,9 +8,6 @@ abstract class ExerciseRepository {
   Stream<List<ExerciseEntity>> watchRecentExercises(
       {required int fallbackLimit});
 
-  /// Получить все упражнения
-  Future<List<ExerciseEntity>> getAllExercises();
-
   /// Отсортированные уникальные значения групп мышц
   Stream<List<String>> watchExerciseMuscleGroups();
 

@@ -60,7 +60,7 @@ flowchart TD
 | Exercises | `watchRecentExercisesUseCaseProvider`, `watchExerciseMuscleGroupsUseCaseProvider`, `watchExerciseTypesUseCaseProvider`, `watchExercisesByCriteriaUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
 | Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider`, `deleteSetUseCaseProvider` |
-| Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `watchActiveWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
+| Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `watchActiveWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider` |
 | History | `watchWorkoutDaysUseCaseProvider`, `watchDayWorkoutsUseCaseProvider`, `saveWorkoutEditsUseCaseProvider` |
 
 Сами use case-ы и бизнес-правила находятся в `domain/usecases`, а не в этих фабриках.
@@ -89,7 +89,7 @@ flowchart TD
 
 SQLite передаёт калькулятору один лучший 1ПМ на упражнение за тренировку. Учитываются подходы с положительным весом на 1–10 повторений. База равна среднему первых трёх сопоставимых результатов. С четвёртого выполнения индекс равен отношению результата к базе, умноженному на 100. Точка и изменение в пунктах усредняются по упражнениям с оценкой. Изменение сравнивает каждое упражнение с его предыдущим сопоставимым выполнением. Тренировки без оценки сохраняются с `index == null`.
 
-`workoutActivityProvider` (`StreamProvider.autoDispose<WorkoutActivityEntity>`) наблюдает за завершёнными тренировками через `watchWorkoutActivityUseCaseProvider`. Календарь показывает текущую и 11 предыдущих недель по локальной дате начала тренировки. Серия учитывает всю историю и прерывается только после полностью пропущенной недели.
+`workoutActivityProvider` (`StreamProvider.autoDispose<WorkoutActivityEntity>`) получает только даты начала завершённых тренировок через `watchWorkoutActivityUseCaseProvider`. Календарь показывает текущую и 11 предыдущих недель по локальной дате начала тренировки. Серия учитывает всю историю и прерывается только после полностью пропущенной недели.
 
 При смене дня провайдер обновляется по таймеру или при возврате в приложение. При завершении и удалении тренировки данные обновляет поток репозитория.
 
@@ -97,7 +97,6 @@ SQLite передаёт калькулятору один лучший 1ПМ н�
 
 | Провайдер | Тип / результат | Для чего |
 | --- | --- | --- |
-| `userWorkoutsStreamProvider` | `StreamProvider<List<WorkoutEntity>>` | Следит за тренировками через `watchUserWorkoutsUseCaseProvider`. |
 | `currentWorkoutWithDetailsProvider` | `StreamProvider.autoDispose<WorkoutEntity?>` | Следит за активной тренировкой, упражнениями и подходами через общий JOIN в Drift. |
 | `getWorkoutByIdProvider(id)` | `FutureProvider.autoDispose.family<WorkoutEntity?, int>` | Загружает тренировку по ID. |
 | `hasOngoingWorkoutProvider` | `FutureProvider<bool>` | Проверяет наличие активной тренировки; используется, в частности, на splash-экране. |

@@ -9,8 +9,7 @@ class WatchWorkoutActivityUseCase {
       : _workoutRepository = workoutRepository;
 
   Stream<WorkoutActivityEntity> call() {
-    return _workoutRepository.watchCompletedWorkouts().map((workouts) {
-      final dates = workouts.map((workout) => workout.createdAt);
+    return _workoutRepository.watchCompletedWorkoutDates().map((dates) {
       return WorkoutActivityEntity.fromDates(dates, DateTime.now());
     }).handleError((Object error, StackTrace stack) {
       Error.throwWithStackTrace(

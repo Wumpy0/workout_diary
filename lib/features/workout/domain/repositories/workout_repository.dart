@@ -5,12 +5,6 @@ abstract class WorkoutRepository {
   /// Завершённые тренировки в порядке createdAt, workoutId.
   Stream<List<WorkoutStrengthInput>> watchWorkoutStrengthInputs();
 
-  /// Получить все тренировки пользователя
-  Future<List<WorkoutEntity>> getWorkouts();
-
-  /// Получить все тренировки пользователя (Stream)
-  Stream<List<WorkoutEntity>> watchWorkouts();
-
   /// Получить тренировку по ID
   Future<WorkoutEntity?> getWorkoutById(int workoutId);
 
@@ -54,9 +48,6 @@ abstract class WorkoutRepository {
   /// Удалить тренировку
   Future<int> deleteWorkout(int workoutId);
 
-  /// Получить завершённые тренировки пользователя
-  Future<List<WorkoutEntity>> getCompletedWorkouts();
-
-  /// Получить завершённые тренировки пользователя (Stream)
-  Stream<List<WorkoutEntity>> watchCompletedWorkouts();
+  /// Даты начала завершённых тренировок для календаря и серии недель.
+  Stream<List<DateTime>> watchCompletedWorkoutDates();
 }

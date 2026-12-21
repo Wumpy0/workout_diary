@@ -35,7 +35,7 @@ void main() {
   test(
       'При равной дате выбирается последняя тренировка со всеми подходами и повторами упражнения',
       () async {
-    final exercise = (await db.getAllExercises()).first;
+    final exercise = await (db.select(db.exercises)..limit(1)).getSingle();
     final older = await db.createWorkout(createdAt: date);
     final id = await db.createWorkout(createdAt: date);
     final first = await db.addExerciseToWorkout(
@@ -61,7 +61,7 @@ void main() {
   test(
       'Подписка видит создание, изменение подхода и завершение без перезагрузки',
       () async {
-    final exercise = (await db.getAllExercises()).first;
+    final exercise = await (db.select(db.exercises)..limit(1)).getSingle();
     final watch =
         WatchActiveWorkoutWithDetailsUseCase(workoutRepository: repository);
     final stream = StreamIterator(watch());

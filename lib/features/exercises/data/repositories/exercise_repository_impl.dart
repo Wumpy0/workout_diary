@@ -21,13 +21,6 @@ class ExerciseRepositoryImpl implements ExerciseRepository {
         );
   }
 
-  /// Получить все упражнения
-  @override
-  Future<List<ExerciseEntity>> getAllExercises() async {
-    final exercises = await _database.getAllExercises();
-    return exercises.map(_exerciseDataToEntity).toList();
-  }
-
   @override
   Stream<List<String>> watchExerciseMuscleGroups() {
     return _database.watchExerciseMuscleGroups();

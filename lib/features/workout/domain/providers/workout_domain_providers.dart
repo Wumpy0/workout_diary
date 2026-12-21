@@ -43,12 +43,6 @@ final hasActiveWorkoutUseCaseProvider =
   );
 });
 
-final watchUserWorkoutsUseCaseProvider =
-    Provider<WatchUserWorkoutsUseCase>((ref) {
-  final workoutRepo = ref.watch(workoutRepositoryProvider);
-  return WatchUserWorkoutsUseCase(workoutRepository: workoutRepo);
-});
-
 final addExerciseWithFirstSetUseCaseProvider =
     Provider<AddExerciseWithFirstSetUseCase>((ref) {
   final workoutRepo = ref.watch(workoutRepositoryProvider);
