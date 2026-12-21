@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/providers/profile_domain_providers.dart';
+import '../../domain/usecases/user_exception.dart';
 import '../providers/profile_presentation_providers.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -93,14 +94,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ? user.height!.toStringAsFixed(1)
                               : 'Не указан',
                           icon: Icons.height,
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           onEdit: (newValue) => _updateUserField(
                             context,
                             ref,
                             'height',
-                            double.tryParse(newValue),
+                            newValue,
                             user,
                           ),
+                        ),
+                        _ProfileField(
+                          label: 'Вес (кг)',
+                          value: user.weight?.toStringAsFixed(1) ?? 'Не указан',
+                          icon: Icons.monitor_weight_outlined,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onEdit: (newValue) => _updateUserField(
+                            context, ref, 'weight', newValue, user,
+                          ),
+                        ),
+                        _ProfileField(
+                          label: 'Индекс массы тела (ИМТ)',
+                          value: user.bmi?.toStringAsFixed(1) ?? 'Укажите рост и вес',
+                          icon: Icons.calculate_outlined,
+                          onEdit: null,
+                          isReadOnly: true,
                         ),
                         _ProfileField(
                           label: 'Дата создания профиля',
@@ -146,7 +163,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           updatedUser = user.copyWith(gender: value as String?);
           break;
         case 'height':
-          updatedUser = user.copyWith(height: value as double?);
+        case 'weight':
+          final number = double.tryParse((value as String).trim().replaceAll(',', '.'));
+          if (number == null) {
+            throw UserException('Введите число');
+          }
+          updatedUser = field == 'height'
+              ? user.copyWith(height: number)
+              : user.copyWith(weight: number);
           break;
       }
 
@@ -166,7 +190,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ошибка при обновлении профиля'),
+            content: Text(e is UserException ? e.message : 'Ошибка при обновлении профиля'),
             backgroundColor: context.themeColors.errorColor,
           ),
         );
@@ -452,7 +476,6 @@ class _ProfileField extends StatelessWidget {
       return;
     }
 
-    // Для поля роста - если значение "Не указан", то пустое начальное значение
     final initialValue = value == 'Не указан' ? '' : value;
     final controller = TextEditingController(text: initialValue);
 

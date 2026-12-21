@@ -279,6 +279,7 @@ class AppDatabase extends _$AppDatabase {
     DateTime? birthDate,
     String? gender,
     double? height,
+    double? weight,
   }) =>
       into(users).insert(
         UsersCompanion(
@@ -286,6 +287,7 @@ class AppDatabase extends _$AppDatabase {
           birthDate: Value(birthDate),
           gender: Value(gender),
           height: Value(height),
+          weight: Value(weight),
         ),
       );
 
@@ -296,6 +298,7 @@ class AppDatabase extends _$AppDatabase {
     DateTime? birthDate,
     String? gender,
     double? height,
+    double? weight,
   }) async {
     final rowsAffected = await update(users).write(
       UsersCompanion(
@@ -303,6 +306,7 @@ class AppDatabase extends _$AppDatabase {
         birthDate: Value(birthDate),
         gender: Value(gender),
         height: Value(height),
+        weight: Value(weight),
         updatedAt: Value(DateTime.now()),
       ),
     );

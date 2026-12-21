@@ -26,6 +26,9 @@ class Users extends Table {
   /// Рост в сантиметрах
   RealColumn get height => real().nullable()();
 
+  /// Вес тела в килограммах
+  RealColumn get weight => real().nullable()();
+
   /// Дата создания аккаунта
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 

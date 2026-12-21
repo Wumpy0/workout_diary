@@ -14,12 +14,14 @@ class CreateUserProfileUseCase {
     DateTime? birthDate,
     String? gender,
     double? height,
+    double? weight,
   }) async {
     try {
       _validator.validateUserInput(
         name: name,
         birthDate: birthDate,
         height: height,
+        weight: weight,
       );
 
       return await _repository.createUser(
@@ -27,6 +29,7 @@ class CreateUserProfileUseCase {
         birthDate: birthDate,
         gender: gender,
         height: height,
+        weight: weight,
       );
     } catch (e) {
       if (e is UserException) {

@@ -10,6 +10,7 @@ abstract class UserRepository {
     DateTime? birthDate,
     String? gender,
     double? height,
+    double? weight,
   });
 
   /// Обновить данные пользователя

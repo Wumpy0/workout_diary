@@ -20,28 +20,36 @@ class UserRepositoryImpl implements UserRepository {
     DateTime? birthDate,
     String? gender,
     double? height,
-  }) =>
-    _database.createUser(
+    double? weight,
+  }) {
+    return _database.createUser(
       name: name,
       birthDate: birthDate,
       gender: gender,
       height: height,
+      weight: weight,
     );
+  }
 
   @override
-  Future<bool> updateUser(UserEntity user) =>
-    _database.updateUser(
+  Future<bool> updateUser(UserEntity user) {
+    return _database.updateUser(
       name: user.name,
       birthDate: user.birthDate,
       gender: user.gender,
       height: user.height,
+      weight: user.weight,
     );
+  }
 
-  UserEntity _userDataToEntity(UserData userData) => UserEntity(
-    name: userData.name,
-    birthDate: userData.birthDate,
-    gender: userData.gender,
-    height: userData.height,
-    createdAt: userData.createdAt,
-  );
+  UserEntity _userDataToEntity(UserData userData) {
+    return UserEntity(
+      name: userData.name,
+      birthDate: userData.birthDate,
+      gender: userData.gender,
+      height: userData.height,
+      weight: userData.weight,
+      createdAt: userData.createdAt,
+    );
+  }
 }

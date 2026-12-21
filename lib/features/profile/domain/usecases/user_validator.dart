@@ -6,6 +6,7 @@ class UserValidator {
     required String name,
     DateTime? birthDate,
     double? height,
+    double? weight,
   }) {
     if (name.isEmpty) {
       throw UserException('Имя не может быть пустым');
@@ -19,7 +20,14 @@ class UserValidator {
       throw UserException('Дата рождения не может быть в будущем');
     }
 
-    if (height != null && (height < 50 || height > 250)) {
+    _validateMeasurements(height, weight);
+  }
+
+  void _validateMeasurements(double? height, double? weight) {
+    if (weight != null && (!weight.isFinite || weight <= 0)) {
+      throw UserException('Вес должен быть больше нуля');
+    }
+    if (height != null && (!height.isFinite || height < 50 || height > 250)) {
       throw UserException('Рост должен быть от 50 до 250 см');
     }
   }
@@ -28,5 +36,6 @@ class UserValidator {
     if (user.name.isEmpty) {
       throw UserException('Имя пользователя пусто');
     }
+    _validateMeasurements(user.height, user.weight);
   }
 }
