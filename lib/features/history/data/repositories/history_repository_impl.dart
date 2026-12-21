@@ -37,7 +37,7 @@ class HistoryRepositoryImpl implements HistoryRepository {
 
   @override
   Future<void> save(WorkoutEntity original, WorkoutEntity edited) {
-    return _db.transaction(() async {
+    return _db.editWorkout(() async {
       final id = original.workoutId;
       if (id == null || id != edited.workoutId) {
         throw HistoryException('Неверный ID тренировки');
@@ -63,9 +63,6 @@ class HistoryRepositoryImpl implements HistoryRepository {
         await _saveSets(entryId, old?.loadedSets ?? const [], item.loadedSets);
       }
       for (final item in remaining.values.toList().reversed) {
-        for (final set in item.loadedSets.reversed) {
-          await _db.deleteSet(set.setId!);
-        }
         await _db.removeExerciseFromWorkout(item.workoutExerciseId!);
       }
       if (edited.entries.isEmpty) await _db.deleteWorkout(id);

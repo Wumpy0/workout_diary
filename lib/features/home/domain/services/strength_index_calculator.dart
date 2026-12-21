@@ -2,11 +2,7 @@ import '../../../workout/domain/entities/workout_strength_input.dart';
 import '../entities/strength_point_entity.dart';
 
 class StrengthIndexCalculator {
-  static const _minReps = 3;
-  static const _maxReps = 10;
-  static const _epleyDivisor = 30.0;
-
-  /// Репозиторий выдаёт подходы по возрастанию даты и ID тренировки.
+  /// Вход содержит один максимум на упражнение за тренировку в порядке даты и ID.
   /// При каждом изменении истории заново формируем базы всех упражнений.
   List<StrengthPointEntity> calculate(List<WorkoutStrengthInput> inputs) {
     final progress = <int, _ExerciseProgress>{};
@@ -14,31 +10,18 @@ class StrengthIndexCalculator {
     var i = 0;
     while (i < inputs.length) {
       final workout = inputs[i];
-      final best = <int, double>{};
-      while (i < inputs.length && inputs[i].workoutId == workout.workoutId) {
-        final row = inputs[i++];
-        final id = row.exerciseId;
-        final weight = row.weight;
-        final reps = row.reps;
-        if (id == null ||
-            weight == null ||
-            !weight.isFinite ||
-            weight <= 0 ||
-            reps == null ||
-            reps < _minReps ||
-            reps > _maxReps) {
-          continue;
-        }
-
-        final result = weight * (1 + reps / _epleyDivisor);
-        if (result.isFinite && result > (best[id] ?? 0)) best[id] = result;
-      }
       var count = 0;
       var index = 0.0;
       var change = 0.0;
-      for (final entry in best.entries) {
-        final exercise = progress[entry.key] ??= _ExerciseProgress();
-        final score = exercise.record(entry.value);
+      while (i < inputs.length && inputs[i].workoutId == workout.workoutId) {
+        final row = inputs[i++];
+        final id = row.exerciseId;
+        final result = row.bestEstimated1RM;
+        if (id == null || result == null || !result.isFinite || result <= 0) {
+          continue;
+        }
+        final exercise = progress[id] ??= _ExerciseProgress();
+        final score = exercise.record(result);
         if (score == null) continue;
         count++;
         index += (score.index - index) / count;

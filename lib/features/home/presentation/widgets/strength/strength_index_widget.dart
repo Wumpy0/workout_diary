@@ -113,7 +113,7 @@ class StrengthIndexWidget extends ConsumerWidget {
         Text(
             points.isEmpty
                 ? 'Завершите первую тренировку, чтобы начать отслеживать прогресс.'
-                : 'Пока нет оценки. Для первого индекса выполните одно упражнение с отягощением на 3–10 повторений в четырёх тренировках.',
+                : 'Пока нет оценки. Для первого индекса выполните одно упражнение с отягощением на 1–10 повторений в четырёх тренировках.',
             style: TextStyle(
                 color: colors.textSecondaryColor,
                 fontSize: AppConstants.fontSize13)),

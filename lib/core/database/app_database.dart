@@ -12,10 +12,11 @@ import 'tables/workout_exercise_table.dart';
 import 'tables/set_table.dart';
 
 /// Основная конфигурация базы данных
-/// 
+///
 /// Использует Drift для работы с SQLite.
 /// Обеспечивает типобезопасность и реактивное программирование.
 part 'app_database.g.dart';
+part 'workout_metrics.dart';
 
 @DriftDatabase(
   tables: [
@@ -31,33 +32,60 @@ class AppDatabase extends _$AppDatabase {
 
   AppDatabase.file(File file) : super(_fileConnection(file));
 
-  AppDatabase.inMemory() : super(NativeDatabase.memory(setup: _configureSearch));
+  AppDatabase.inMemory()
+      : super(NativeDatabase.memory(setup: _configureSearch));
 
   @override
   int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (Migrator m) async {
-      await m.createAll();
-      await _createTriggers();
-      await _seedExercises();
-    },
-  );
+        onCreate: (Migrator m) async {
+          await m.createAll();
+          await _createTriggers();
+          await _seedExercises();
+        },
+        beforeOpen: (_) => _prepareMetricUpdates(),
+      );
+
+  // Drift не видит записи, сделанные триггерами SQLite.
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+        WritePropagation(
+          on: TableUpdateQuery.onTableName('sets'),
+          result: [TableUpdate('workout_exercises'), TableUpdate('workouts')],
+        ),
+        WritePropagation(
+          on: TableUpdateQuery.onTableName('workout_exercises'),
+          result: [TableUpdate('workouts'), TableUpdate('sets')],
+        ),
+        WritePropagation(
+          on: TableUpdateQuery.onTableName('workouts'),
+          result: [TableUpdate('workout_exercises'), TableUpdate('sets')],
+        ),
+      ]);
+
+  /// Пересчитываем историю один раз на упражнение после всех правок.
+  Future<T> editWorkout<T>(Future<T> Function() edit) {
+    return transaction(() async {
+      await customStatement('INSERT INTO metric_batch VALUES (1)');
+      final result = await edit();
+      await customStatement('DELETE FROM metric_batch');
+      await customStatement('DELETE FROM changed_results');
+      return result;
+    });
+  }
 
   // TRIGGERS AND INDEXES
 
-  /// Создаёт триггеры и индексы для автоматического расчёта объёма упражнений и тренировок
+  /// Индексы и триггеры для показателей тренировок и порядка записей.
   Future<void> _createTriggers() async {
-    // Включаем рекурсивные триггеры для SQLite
-    await customStatement('PRAGMA recursive_triggers = ON');
-    
     // Создаём индексы для оптимизации запросов
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_workouts_createdAt ON workouts(created_at)',
     );
     await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_we_workoutId ON workout_exercises(workout_id)',
+      'CREATE INDEX IF NOT EXISTS idx_we_workout_exercise ON workout_exercises(workout_id, exercise_id)',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_we_exerciseId ON workout_exercises(exercise_id)',
@@ -72,103 +100,9 @@ class AppDatabase extends _$AppDatabase {
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_workout_exercises_workout_order ON workout_exercises(workout_id, "order") WHERE "order" > 0',
     );
 
-    // Триггер 1: При вставке нового подхода обновляем volume в workout_exercises
-    await customStatement('''
-      CREATE TRIGGER IF NOT EXISTS update_workout_exercise_volume_on_set_insert
-      AFTER INSERT ON sets
-      FOR EACH ROW
-      BEGIN
-        UPDATE workout_exercises
-        SET volume = (
-          SELECT COALESCE(SUM(volume), 0)
-          FROM sets
-          WHERE workout_exercise_id = NEW.workout_exercise_id
-        )
-        WHERE workout_exercise_id = NEW.workout_exercise_id;
-      END
-    ''');
+    await _createMetricTriggers();
 
-    // Триггер 2: При обновлении подхода обновляем volume в workout_exercises
-    await customStatement('''
-      CREATE TRIGGER IF NOT EXISTS update_workout_exercise_volume_on_set_update
-      AFTER UPDATE ON sets
-      FOR EACH ROW
-      BEGIN
-        UPDATE workout_exercises
-        SET volume = (
-          SELECT COALESCE(SUM(volume), 0)
-          FROM sets
-          WHERE workout_exercise_id = NEW.workout_exercise_id
-        )
-        WHERE workout_exercise_id = NEW.workout_exercise_id;
-      END
-    ''');
-
-    // Триггер 3: При удалении подхода обновляем volume в workout_exercises
-    await customStatement('''
-      CREATE TRIGGER IF NOT EXISTS update_workout_exercise_volume_on_set_delete
-      AFTER DELETE ON sets
-      FOR EACH ROW
-      BEGIN
-        UPDATE workout_exercises
-        SET volume = (
-          SELECT COALESCE(SUM(volume), 0)
-          FROM sets
-          WHERE workout_exercise_id = OLD.workout_exercise_id
-        )
-        WHERE workout_exercise_id = OLD.workout_exercise_id;
-      END
-    ''');
-
-    // Триггер 4: При обновлении volume в workout_exercises обновляем volume в workouts
-    await customStatement('''
-      CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_volume_update
-      AFTER UPDATE OF volume ON workout_exercises
-      FOR EACH ROW
-      BEGIN
-        UPDATE workouts
-        SET volume = (
-          SELECT COALESCE(SUM(volume), 0)
-          FROM workout_exercises
-          WHERE workout_id = NEW.workout_id
-        )
-        WHERE workout_id = NEW.workout_id;
-      END
-    ''');
-
-    // Триггер 5: При вставке нового упражнения в workout_exercises обновляем volume в workouts
-    await customStatement('''
-      CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_insert
-      AFTER INSERT ON workout_exercises
-      FOR EACH ROW
-      BEGIN
-        UPDATE workouts
-        SET volume = (
-          SELECT COALESCE(SUM(volume), 0)
-          FROM workout_exercises
-          WHERE workout_id = NEW.workout_id
-        )
-        WHERE workout_id = NEW.workout_id;
-      END
-    ''');
-
-    // Триггер 6: При удалении упражнения в workout_exercises обновляем volume в workouts
-    await customStatement('''
-      CREATE TRIGGER IF NOT EXISTS update_workout_volume_on_exercise_delete
-      AFTER DELETE ON workout_exercises
-      FOR EACH ROW
-      BEGIN
-        UPDATE workouts
-        SET volume = (
-          SELECT COALESCE(SUM(volume), 0)
-          FROM workout_exercises
-          WHERE workout_id = OLD.workout_id
-        )
-        WHERE workout_id = OLD.workout_id;
-      END
-    ''');
-
-    // Триггер 7: При вставке нового упражнения в тренировку автоматически назначаем порядок
+    // При вставке нового упражнения в тренировку автоматически назначаем порядок
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS assign_workout_exercise_order_on_insert
       AFTER INSERT ON workout_exercises
@@ -183,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
       END
     ''');
 
-    // Триггер 8: При вставке нового подхода автоматически назначаем порядок внутри упражнения
+    // При вставке нового подхода автоматически назначаем порядок внутри упражнения
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS assign_set_order_on_insert
       AFTER INSERT ON sets
@@ -198,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
       END
     ''');
 
-    // Триггер 9: При удалении упражнения/сета пересчитываем порядок плотным образом
+    // При удалении упражнения/сета пересчитываем порядок плотным образом
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS rebuild_workout_exercise_order_on_delete
       AFTER DELETE ON workout_exercises
@@ -237,7 +171,7 @@ class AppDatabase extends _$AppDatabase {
       END
     ''');
 
-    // Триггер 10: При вставке элемента в середину сдвигаем последующие элементы вправо
+    // При вставке элемента в середину сдвигаем последующие элементы вправо
     await customStatement('''
       CREATE TRIGGER IF NOT EXISTS shift_workout_exercise_order_on_insert
       AFTER INSERT ON workout_exercises
@@ -321,7 +255,8 @@ class AppDatabase extends _$AppDatabase {
   Future<List<ExerciseData>> getAllExercises() => select(exercises).get();
 
   /// Пока нет истории, показываем начало каталога вместо пустого списка.
-  Stream<List<ExerciseData>> watchRecentExercises({required int fallbackLimit}) {
+  Stream<List<ExerciseData>> watchRecentExercises(
+      {required int fallbackLimit}) {
     return customSelect(
       '''
       WITH recent AS (
@@ -369,7 +304,8 @@ class AppDatabase extends _$AppDatabase {
     final normalizedName = exercises.normalizedName;
     final term = _normalizeExerciseName(query);
     final position = FunctionCallExpression<int>(
-      'instr', [normalizedName, Variable.withString(term)],
+      'instr',
+      [normalizedName, Variable.withString(term)],
     );
     final statement = select(exercises);
     if (term.isNotEmpty) {
@@ -417,8 +353,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Удалить упражнение
   Future<int> deleteExercise(int exerciseId) =>
-      (delete(exercises)..where((e) => e.exerciseId.equals(exerciseId)))
-          .go();
+      (delete(exercises)..where((e) => e.exerciseId.equals(exerciseId))).go();
 
   // ──────────────────────────────────────────────────────────────────
   // WORKOUT QUERIES
@@ -442,19 +377,18 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     print('🔍 DB getWorkoutsByDateRange: from=$startDate to=$endDate');
     final result = await (select(workouts)
-          ..where((w) =>
-              w.createdAt.isBetweenValues(startDate, endDate)))
+          ..where((w) => w.createdAt.isBetweenValues(startDate, endDate)))
         .get();
     print('✅ DB getWorkoutsByDateRange: найдено ${result.length} тренировок');
     for (final w in result) {
-      print('   - id=${w.workoutId}, completedAt=${w.completedAt}, createdAt=${w.createdAt}');
+      print(
+          '   - id=${w.workoutId}, completedAt=${w.completedAt}, createdAt=${w.createdAt}');
     }
     return result;
   }
 
   /// Последняя незавершённая тренировка.
-  Future<WorkoutData?> getCurrentWorkout() =>
-      (select(workouts)
+  Future<WorkoutData?> getCurrentWorkout() => (select(workouts)
         ..where((w) => w.completedAt.isNull())
         ..orderBy([
           (w) => OrderingTerm.desc(w.createdAt),
@@ -521,8 +455,10 @@ class AppDatabase extends _$AppDatabase {
   }) =>
       into(workouts).insert(
         WorkoutsCompanion(
-          createdAt: createdAt != null ? Value(createdAt) : const Value.absent(),
-          completedAt: completedAt != null ? Value(completedAt) : const Value.absent(),
+          createdAt:
+              createdAt != null ? Value(createdAt) : const Value.absent(),
+          completedAt:
+              completedAt != null ? Value(completedAt) : const Value.absent(),
         ),
       );
 
@@ -541,8 +477,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Удалить тренировку
   Future<int> deleteWorkout(int workoutId) =>
-      (delete(workouts)..where((w) => w.workoutId.equals(workoutId)))
-          .go();
+      (delete(workouts)..where((w) => w.workoutId.equals(workoutId))).go();
 
   // ──────────────────────────────────────────────────────────────────
   // WORKOUT_EXERCISE QUERIES
@@ -553,8 +488,10 @@ class AppDatabase extends _$AppDatabase {
       (select(workoutExercises)
             ..where((we) => we.workoutId.equals(workoutId))
             ..orderBy([
-              (we) => OrderingTerm(expression: we.order, mode: OrderingMode.asc),
-              (we) => OrderingTerm(expression: we.workoutExerciseId, mode: OrderingMode.asc),
+              (we) =>
+                  OrderingTerm(expression: we.order, mode: OrderingMode.asc),
+              (we) => OrderingTerm(
+                  expression: we.workoutExerciseId, mode: OrderingMode.asc),
             ]))
           .get();
 
@@ -563,8 +500,10 @@ class AppDatabase extends _$AppDatabase {
       (select(workoutExercises)
             ..where((we) => we.workoutId.equals(workoutId))
             ..orderBy([
-              (we) => OrderingTerm(expression: we.order, mode: OrderingMode.asc),
-              (we) => OrderingTerm(expression: we.workoutExerciseId, mode: OrderingMode.asc),
+              (we) =>
+                  OrderingTerm(expression: we.order, mode: OrderingMode.asc),
+              (we) => OrderingTerm(
+                  expression: we.workoutExerciseId, mode: OrderingMode.asc),
             ]))
           .watch();
 
@@ -647,8 +586,8 @@ class AppDatabase extends _$AppDatabase {
     required int restTime,
     required String notes,
   }) async {
-    final rowsAffected = await (update(sets)..where((s) => s.setId.equals(setId)))
-        .write(
+    final rowsAffected =
+        await (update(sets)..where((s) => s.setId.equals(setId))).write(
       SetsCompanion(
         weight: Value(weight),
         reps: Value(reps),
@@ -671,7 +610,8 @@ class AppDatabase extends _$AppDatabase {
           workouts,
           workouts.workoutId.equalsExp(workoutExercises.workoutId),
         ),
-      ])..where(sets.setId.equals(setId) & workouts.completedAt.isNull());
+      ])
+        ..where(sets.setId.equals(setId) & workouts.completedAt.isNull());
       final row = await query.getSingleOrNull();
       if (row == null) return 0;
       final item = row.readTable(workoutExercises);
@@ -694,32 +634,45 @@ class AppDatabase extends _$AppDatabase {
   // ──────────────────────────────────────────────────────────────────
 
   /// Сохраняем в потоке и завершённые тренировки без подходов.
-  Stream<List<({int workoutId, DateTime createdAt, int? exerciseId, double? weight, int? reps})>>
-      watchWorkoutStrengthInputs() {
+  Stream<
+      List<
+          ({
+            int workoutId,
+            DateTime createdAt,
+            int? exerciseId,
+            double? bestEstimated1RM
+          })>> watchWorkoutStrengthInputs() {
+    final best = workoutExercises.bestEstimated1RM.max();
+    // Изменения подходов обновляют максимумы через триггеры SQLite.
     final query = selectOnly(workouts)
       ..addColumns([
-        workouts.workoutId, workouts.createdAt,
-        workoutExercises.exerciseId, sets.weight, sets.reps,
+        workouts.workoutId,
+        workouts.createdAt,
+        workoutExercises.exerciseId,
+        best
       ])
       ..join([
         leftOuterJoin(workoutExercises,
-            workoutExercises.workoutId.equalsExp(workouts.workoutId), useColumns: false),
-        leftOuterJoin(sets,
-            sets.workoutExerciseId.equalsExp(workoutExercises.workoutExerciseId), useColumns: false),
+            workoutExercises.workoutId.equalsExp(workouts.workoutId),
+            useColumns: false),
       ])
       ..where(workouts.completedAt.isNotNull())
+      ..groupBy(
+          [workouts.workoutId, workouts.createdAt, workoutExercises.exerciseId])
       ..orderBy([
         OrderingTerm.asc(workouts.createdAt),
         OrderingTerm.asc(workouts.workoutId),
+        OrderingTerm.asc(workoutExercises.exerciseId),
       ]);
 
-    return query.map((row) => (
-      workoutId: row.read(workouts.workoutId)!,
-      createdAt: row.read(workouts.createdAt)!,
-      exerciseId: row.read(workoutExercises.exerciseId),
-      weight: row.read(sets.weight),
-      reps: row.read(sets.reps),
-    )).watch();
+    return query
+        .map((row) => (
+              workoutId: row.read(workouts.workoutId)!,
+              createdAt: row.read(workouts.createdAt)!,
+              exerciseId: row.read(workoutExercises.exerciseId),
+              bestEstimated1RM: row.read(best),
+            ))
+        .watch();
   }
 
   /// Получить пагинированные тренировки пользователя
@@ -728,7 +681,10 @@ class AppDatabase extends _$AppDatabase {
     int limit = 20,
   }) =>
       (select(workouts)
-            ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
+            ..orderBy([
+              (t) =>
+                  OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)
+            ])
             ..limit(limit, offset: offset))
           .get();
 
@@ -738,7 +694,10 @@ class AppDatabase extends _$AppDatabase {
     int limit = 20,
   }) =>
       (select(workouts)
-            ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
+            ..orderBy([
+              (t) =>
+                  OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)
+            ])
             ..limit(limit, offset: offset))
           .watch();
 
@@ -755,6 +714,7 @@ class AppDatabase extends _$AppDatabase {
     int totalDuration = 0;
     double totalVolume = 0;
     double totalIntensity = 0;
+    int measured = 0;
 
     for (final workout in workouts) {
       final end = workout.completedAt;
@@ -762,14 +722,17 @@ class AppDatabase extends _$AppDatabase {
         totalDuration += end.difference(workout.createdAt).inMinutes;
       }
       totalVolume += workout.volume;
-      totalIntensity += workout.intensityAvg;
+      if (workout.intensityAvg > 0) {
+        totalIntensity += workout.intensityAvg;
+        measured++;
+      }
     }
 
     return {
       'total_workouts': workouts.length,
       'total_duration': totalDuration,
       'total_volume': totalVolume,
-      'average_intensity': workouts.isEmpty ? 0 : totalIntensity / workouts.length,
+      'average_intensity': measured == 0 ? 0 : totalIntensity / measured,
     };
   }
 
@@ -792,7 +755,7 @@ class AppDatabase extends _$AppDatabase {
     DateTime? createdAt,
     DateTime? completedAt,
   }) async {
-    return transaction(() async {
+    return editWorkout(() async {
       // Шаг 1: Создаём тренировку (volume будет рассчитана триггерами)
       final workoutId = await createWorkout(
         createdAt: createdAt,
@@ -829,13 +792,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Добавить несколько подходов за раз (batch операция)
-  /// 
+  ///
   /// Использует транзакцию для обеспечения консистентности
   Future<List<int>> addSetsBatch({
     required int workoutExerciseId,
     required List<Map<String, dynamic>> sets,
   }) async {
-    return transaction(() async {
+    return editWorkout(() async {
       final ids = <int>[];
       for (final set in sets) {
         final id = await addSet(
@@ -851,25 +814,9 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  /// Удалить тренировку с упражнениями и подходами (каскадное удаление)
-  /// 
-  /// Удаляет все данные в правильном порядке благодаря транзакции
-  Future<void> deleteWorkoutCascadeTransaction(int workoutId) async {
-    return transaction(() async {
-      // Получаем все упражнения в тренировке
-      final exercises = await getExercisesInWorkout(workoutId);
-
-      // Удаляем подходы для каждого упражнения
-      for (final exercise in exercises) {
-        final sets = await getSetsForExercise(exercise.workoutExerciseId);
-        for (final set in sets) {
-          await deleteSet(set.setId);
-        }
-        // Удаляем упражнение
-        await removeExerciseFromWorkout(exercise.workoutExerciseId);
-      }
-
-      // Удаляем саму тренировку
+  /// Каскадное удаление выполняют триггеры в той же транзакции.
+  Future<void> deleteWorkoutCascadeTransaction(int workoutId) {
+    return editWorkout(() async {
       await deleteWorkout(workoutId);
     });
   }
@@ -913,4 +860,3 @@ LazyDatabase _openConnection() {
     return _fileConnection(file);
   });
 }
-

@@ -96,6 +96,8 @@ void main() {
         ]));
     expect(await stream.moveNext(), isTrue);
     expect(stream.current.last.index, isNot(before));
+    final last = await db.getWorkoutById(stream.current.last.workoutId);
+    expect(last!.intensityAvg, closeTo(20 / (40 * (1 + 5 / 30)) * 100, 1e-8));
     final row = (await db.getWorkoutById(original.workoutId!))!;
     expect(row.volume, 200);
     expect(row.createdAt, original.createdAt);

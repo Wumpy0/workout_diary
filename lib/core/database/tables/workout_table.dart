@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 /// Таблица тренировки
-/// 
+///
 /// Содержит информацию о каждой тренировке пользователя.
 @DataClassName('WorkoutData')
 class Workouts extends Table {
@@ -11,7 +11,7 @@ class Workouts extends Table {
   /// Общий объём (в кг или условных единицах)
   RealColumn get volume => real().withDefault(const Constant(0))();
 
-  /// Средняя интенсивность (0-100)
+  /// Средняя интенсивность уникальных упражнений в процентах
   RealColumn get intensityAvg => real().withDefault(const Constant(0))();
 
   /// Дата создания записи в БД
