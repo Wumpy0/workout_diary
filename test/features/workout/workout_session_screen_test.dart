@@ -25,7 +25,7 @@ void main() {
                   onConfirm: () => confirmed = true,
                   onAddExercise: () => added = true,
                   onOpenForm: (_, item, set) {},
-                  onDelete: (_) {},
+                  onDelete: (_, set) {},
                 ),
               )),
           child: const Text('Открыть'),

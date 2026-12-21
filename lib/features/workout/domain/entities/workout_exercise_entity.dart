@@ -1,35 +1,31 @@
+import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../sets/domain/entities/set_entity.dart';
 
-/// Сущность упражнения в тренировке со всеми подходами
-/// 
-/// Содержит полную информацию об упражнении и все его подходы в этой тренировке.
-/// Это composite объект, который объединяет:
-/// - Информацию об упражнении (название, мышечная группа, тип)
-/// - Все подходы (сеты) этого упражнения в конкретной тренировке
-/// - ID упражнения в тренировке (для операций с БД)
+/// Упражнение в тренировке. Данные каталога доступны при загрузке истории.
 class WorkoutExerciseEntity {
-  final int workoutExerciseId;
-  final int workoutId;
+  final int? workoutExerciseId;
+  final int? workoutId;
   final int exerciseId;
+  final ExerciseEntity? exercise;
   final double volume;
-  final double intensityAvg;
-  final double fatigueAvg;
   final String? notes;
-  final int order;
+
   /// Все подходы этого упражнения в тренировке (опционально)
   final List<SetEntity>? sets;
 
-  const WorkoutExerciseEntity({
-    required this.workoutExerciseId,
-    required this.workoutId,
+  WorkoutExerciseEntity({
+    this.workoutExerciseId,
+    this.workoutId,
     required this.exerciseId,
-    required this.volume,
-    required this.intensityAvg,
-    required this.fatigueAvg,
+    this.exercise,
     this.notes,
-    required this.order,
-    required this.sets,
-  });
+    double? volume,
+    List<SetEntity>? sets = const [],
+  })  : assert(exercise == null || exercise.exerciseId == exerciseId),
+        sets = sets == null ? null : List.unmodifiable(sets),
+        volume = volume ??
+            sets?.fold<double>(0, (total, item) => total + item.volume) ??
+            0;
 
   /// Максимальный вес в упражнении
   double get maxWeight {
@@ -41,28 +37,26 @@ class WorkoutExerciseEntity {
   /// Количество подходов
   int get setsCount => sets?.length ?? 0;
 
-  /// Копировать с изменениями
   WorkoutExerciseEntity copyWith({
     int? workoutExerciseId,
     int? workoutId,
     int? exerciseId,
     String? notes,
-    int? order,
     List<SetEntity>? sets,
-  }) =>
-      WorkoutExerciseEntity(
-        workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
-        workoutId: workoutId ?? this.workoutId,
-        exerciseId: exerciseId ?? this.exerciseId,
-        volume: volume,
-        intensityAvg: intensityAvg,
-        fatigueAvg: fatigueAvg,
-        notes: notes ?? this.notes,
-        order: order ?? this.order,
-        sets: sets ?? this.sets,
-      );
+  }) {
+    return WorkoutExerciseEntity(
+      workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
+      workoutId: workoutId ?? this.workoutId,
+      exerciseId: exerciseId ?? this.exerciseId,
+      exercise:
+          exerciseId == null || exerciseId == this.exerciseId ? exercise : null,
+      volume: sets == null ? volume : null,
+      notes: notes ?? this.notes,
+      sets: sets ?? this.sets,
+    );
+  }
 
   @override
   String toString() =>
-      'WorkoutExerciseEntity(id: $workoutExerciseId, exercise: $exerciseId, sets: ${sets?.length ?? 0}, volume: $volume, intensity: $intensityAvg, fatigue: $fatigueAvg)';
+      'WorkoutExerciseEntity(id: $workoutExerciseId, exercise: $exerciseId, sets: ${sets?.length ?? 0}, volume: $volume)';
 }

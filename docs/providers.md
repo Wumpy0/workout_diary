@@ -30,9 +30,9 @@ flowchart TD
     SetRepo --> SetUseCases[Set use cases]
     SetUseCases --> SetForm[Добавление, редактирование и удаление подходов]
     WorkoutUseCases --> WorkoutUI[Workout presentation providers]
-    WorkoutRepo --> HistoryUseCases[History use cases]
+    DB --> HistoryRepo[historyRepositoryProvider]
+    HistoryRepo --> HistoryUseCases[History use cases]
     HistoryUseCases --> HistoryUI[History presentation providers]
-    ProfileUseCases --> HistoryUI
 ```
 
 `ProviderScope` создаётся в `main.dart` и даёт приложению общий контейнер провайдеров. Провайдеры с обычным `Provider` лениво создают зависимости; `FutureProvider` и `StreamProvider` передают асинхронное состояние UI как `AsyncValue`.
@@ -59,7 +59,7 @@ flowchart TD
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
 | Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider`, `deleteSetUseCaseProvider` |
 | Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
-| History | `getCompletedWorkoutsUseCaseProvider` |
+| History | `watchWorkoutDaysUseCaseProvider`, `watchDayWorkoutsUseCaseProvider`, `saveWorkoutEditsUseCaseProvider` |
 
 Сами use case-ы и бизнес-правила находятся в `domain/usecases`, а не в этих фабриках.
 
@@ -107,17 +107,16 @@ flowchart TD
 
 | Провайдер | Тип / результат | Для чего |
 | --- | --- | --- |
-| `selectedMonthProvider` | `StateProvider<DateTime>` | Выбранный месяц; начальное значение — первый день текущего месяца. |
-| `workoutsByMonthProvider` | `FutureProvider<Map<DateTime, List<WorkoutEntity>>>` | Загружает завершённые тренировки за месяц, группирует по дню и сортирует дни от новых к старым. Зависит от выбранного месяца. |
-| `dateFormatterProvider` | `Provider<DateFormat>` | Формат даты `d MMMM` для русской локали. |
-| `monthFormatterProvider` | `Provider<DateFormat>` | Формат месяца `MMMM yyyy` для русской локали. |
+| `workoutDaysProvider(monday)` | `StreamProvider.autoDispose.family` | Дни с завершёнными тренировками за неделю с понедельника. |
+| `dayWorkoutsProvider(day)` | `StreamProvider.autoDispose.family` | Завершённые тренировки за локальный день по времени начала, затем по ID. |
+| `workoutEditProvider(original)` | `NotifierProvider.autoDispose.family` | Редактируемая копия `WorkoutEntity` со списками упражнений и подходов. Галочка сохраняет изменения одной транзакцией. Пустой список упражнений удаляет тренировку. |
 
-`workoutsByMonthProvider` заново вычисляется при изменении `selectedMonthProvider`, поскольку читает его через `ref.watch`.
+Обе выборки наблюдают за Drift через `historyRepositoryProvider`. Дата хранится на экране истории. Редактор открывается с неизменяемым снимком выбранной тренировки. При выходе без сохранения копия освобождается.
 
 ## Как читать их в коде
 
 - `ref.watch(provider)` подписывает виджет или другой provider на значение. Изменение зависимости запускает перестроение/пересчёт.
-- `ref.read(provider)` получает значение без подписки. Для состояния обычно используется в callback, чтобы изменить его, например `ref.read(selectedMonthProvider.notifier).state = ...`.
+- `ref.read(provider)` получает значение без подписки. Для состояния обычно используется в callback, чтобы изменить его.
 - `ref.invalidate(provider)` сбрасывает кэш provider и приводит к повторной загрузке при следующем чтении/подписке.
 - Асинхронные providers дают `AsyncValue`: UI обычно обрабатывает состояния `loading`, `error` и `data`.
 - `.family` добавляет аргумент к provider (например, ID сущности); `.autoDispose` позволяет очищать его после окончания использования.
@@ -125,9 +124,7 @@ flowchart TD
 ## На что обратить внимание
 
 - `userWorkoutsStreamProvider` преобразует состояния загрузки и ошибки `userIdProvider` в пустой stream; ошибка в этом месте не попадёт в UI как ошибка `AsyncValue`.
-- `getCompletedWorkoutsUseCaseProvider` в feature истории использует `workoutRepositoryProvider` из workout data-слоя. Так история не создаёт отдельный экземпляр `WorkoutRepositoryImpl`, но напрямую зависит от data-слоя workout.
 - `WorkoutScreen` выбирает `WorkoutExercisesScreen` или `WorkoutSessionScreen` по значению `currentWorkoutWithDetailsProvider` и передаёт обработчики действий.
-- `workoutsByMonthProvider` группирует тренировки по `createdAt`, хотя грузит завершённые тренировки. Если в предметной логике датой истории должна быть дата завершения, это место стоит отдельно сверить.
 
 ## Где искать исходники
 
@@ -135,5 +132,5 @@ flowchart TD
 - Exercises: `lib/features/exercises/{data,domain,presentation}/providers/`
 - Profile: `lib/features/profile/{data,domain,presentation}/providers/`
 - Workout: `lib/features/workout/{data,domain,presentation}/providers/`
-- History: `lib/features/history/domain/providers/`, `lib/features/history/presentation/providers/`; use case истории использует репозиторий из `lib/features/workout/data/providers/`
+- History — `lib/features/history/{data,domain,presentation}/providers/`
 - Корневой `ProviderScope`: `lib/main.dart`

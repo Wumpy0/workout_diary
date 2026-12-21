@@ -63,7 +63,9 @@ void main() {
       await tester.pumpWidget(ProviderScope(overrides: [
         strengthIndexProvider.overrideWith((ref) => Stream.value(const [])),
         workoutActivityProvider.overrideWith((ref) => Stream.value(activity)),
-        workoutsByMonthProvider.overrideWith((ref) async => {}),
+        workoutDaysProvider
+            .overrideWith((ref, day) => Stream.value(<DateTime>{})),
+        dayWorkoutsProvider.overrideWith((ref, day) => Stream.value(const [])),
       ], child: MaterialApp(theme: theme, home: const HomeScreen())));
       await tester.pumpAndSettle();
       expect(find.text('2'), findsOneWidget);

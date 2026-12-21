@@ -9,7 +9,8 @@ class WorkoutExerciseRepositoryImpl implements WorkoutExerciseRepository {
       : _database = database;
 
   @override
-  Future<List<WorkoutExerciseEntity>> getExercisesInWorkout(int workoutId) async {
+  Future<List<WorkoutExerciseEntity>> getExercisesInWorkout(
+      int workoutId) async {
     final exercises = await _database.getExercisesInWorkout(workoutId);
     return exercises.map(_workoutExerciseDataToRef).toList();
   }
@@ -17,8 +18,8 @@ class WorkoutExerciseRepositoryImpl implements WorkoutExerciseRepository {
   @override
   Stream<List<WorkoutExerciseEntity>> watchExercisesInWorkout(int workoutId) =>
       _database.watchExercisesInWorkout(workoutId).map(
-        (exercises) => exercises.map(_workoutExerciseDataToRef).toList(),
-      );
+            (exercises) => exercises.map(_workoutExerciseDataToRef).toList(),
+          );
 
   @override
   Future<int> addExerciseToWorkout({
@@ -41,14 +42,10 @@ class WorkoutExerciseRepositoryImpl implements WorkoutExerciseRepository {
     WorkoutExerciseData data,
   ) =>
       WorkoutExerciseEntity(
-        workoutExerciseId: data.workoutExerciseId,
-        workoutId: data.workoutId,
-        exerciseId: data.exerciseId,
-        volume: data.volume,
-        intensityAvg: data.intensityAvg,
-        fatigueAvg: data.fatigueAvg,
-        notes: data.notes,
-        order: data.order,
-        sets: null
-      );
+          workoutExerciseId: data.workoutExerciseId,
+          workoutId: data.workoutId,
+          exerciseId: data.exerciseId,
+          volume: data.volume,
+          notes: data.notes,
+          sets: null);
 }

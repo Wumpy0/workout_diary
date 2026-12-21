@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../exercises/presentation/pages/select_exercise_screen.dart';
-import '../../../history/presentation/providers/history_providers.dart';
 import '../../../sets/domain/entities/set_entity.dart';
 import '../../../sets/domain/providers/set_domain_providers.dart';
 import '../../../sets/presentation/pages/set_form_screen.dart';
@@ -75,10 +74,11 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
   }
 
   Future<void> _deleteSet(SetEntity set) async {
-    if (_busy) return;
+    final id = set.setId;
+    if (_busy || id == null) return;
     _busy = true;
     try {
-      await ref.read(deleteSetUseCaseProvider)(set.setId);
+      await ref.read(deleteSetUseCaseProvider)(id);
       if (mounted) ref.invalidate(currentWorkoutWithDetailsProvider);
     } catch (error) {
       if (mounted) _showErrorSnackBar('Не удалось удалить подход');
@@ -108,7 +108,8 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
                     );
                   } else if (item != null) {
                     await ref.read(addSetUseCaseProvider)(
-                      workoutExerciseId: item.workoutExerciseId,
+                      workoutExerciseId: item.workoutExerciseId ??
+                          (throw StateError('Упражнение не сохранено')),
                       weight: data.weight,
                       reps: data.reps,
                       restTime: data.restTime,
@@ -134,7 +135,8 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
   }
 
   Future<void> _completeWorkout() async {
-    if (widget.currentWorkout == null) {
+    final id = widget.currentWorkout?.workoutId;
+    if (id == null) {
       _showErrorSnackBar('Нет активной тренировки');
       return;
     }
@@ -143,12 +145,10 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
     _busy = true;
     try {
       final completeWorkoutUseCase = ref.read(completeWorkoutUseCaseProvider);
-      await completeWorkoutUseCase(widget.currentWorkout!.workoutId);
+      await completeWorkoutUseCase(id);
 
       if (mounted) {
         ref.invalidate(currentWorkoutWithDetailsProvider);
-        // Инвалидируем кэш истории, чтобы новая завершённая тренировка отобразилась
-        ref.invalidate(workoutsByMonthProvider);
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -181,6 +181,7 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
       return WorkoutExercisesScreen(
           onSearch: _openCatalog, onSelect: _openSetForm);
     }
+    final entries = workout.workoutExercises ?? const <WorkoutExerciseEntity>[];
     return WorkoutSessionScreen(
       key: ValueKey(workout.workoutId),
       title: _days[workout.createdAt.toLocal().weekday - 1],
@@ -188,10 +189,11 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
       actionTooltip: 'Завершить тренировку',
       onConfirm: _completeWorkout,
       onAddExercise: _openCatalog,
-      items: workout.workoutExercises ?? const [],
-      onDelete: _deleteSet,
-      onOpenForm: (exercise, item, set) =>
-          _openSetForm(exercise, item: item, initialSet: set),
+      items: entries,
+      onDelete: (index, set) => _deleteSet(entries[index].sets![set]),
+      onOpenForm: (exercise, index, set) => _openSetForm(exercise,
+          item: entries[index],
+          initialSet: set == null ? null : entries[index].sets![set]),
     );
   }
 }

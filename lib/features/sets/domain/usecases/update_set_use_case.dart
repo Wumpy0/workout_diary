@@ -20,7 +20,7 @@ class UpdateSetUseCase {
     required int restTime,
     required String notes,
   }) async {
-    if (set.setId <= 0 || set.workoutExerciseId <= 0) {
+    if ((set.setId ?? 0) <= 0 || (set.workoutExerciseId ?? 0) <= 0) {
       throw SetValidationException(
           'ID подхода и упражнения должны быть положительными');
     }
@@ -28,11 +28,11 @@ class UpdateSetUseCase {
 
     try {
       final updated = set.copyWith(
-          weight: weight,
-          reps: reps,
-          restTime: restTime,
-          notes: notes.trim(),
-          volume: weight * reps);
+        weight: weight,
+        reps: reps,
+        restTime: restTime,
+        notes: notes.trim(),
+      );
       if (!await _setRepository.updateSet(updated)) {
         throw SetNotFoundException();
       }

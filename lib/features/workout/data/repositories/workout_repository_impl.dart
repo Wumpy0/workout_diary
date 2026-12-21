@@ -106,40 +106,30 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
                 .toList(),
           );
 
-  @override
-  Future<List<WorkoutEntity>> getCompletedWorkoutsByDateRange({
-    required DateTime startDate,
-    required DateTime endDate,
-  }) async {
-    final workouts = await _database.getWorkoutsByDateRange(
-      startDate: startDate,
-      endDate: endDate,
-    );
-    final completed = workouts.where((w) => w.completedAt != null).toList();
-    return completed.map(_workoutDataToEntity).toList();
-  }
-
   /// Преобразовать WorkoutData из БД в WorkoutEntity
   WorkoutEntity _workoutDataToEntity(WorkoutData data) => WorkoutEntity(
         workoutId: data.workoutId,
-        duration: data.duration,
         notes: data.notes,
         volume: data.volume,
-        intensityAvg: data.intensityAvg,
-        fatigueAvg: data.fatigueAvg,
+        workoutExercises: null,
         createdAt: data.createdAt,
         completedAt: data.completedAt,
       );
 
   /// Преобразовать WorkoutEntity в WorkoutData для БД
-  WorkoutData _entityToWorkoutData(WorkoutEntity entity) => WorkoutData(
-        workoutId: entity.workoutId,
-        duration: entity.duration,
-        notes: entity.notes,
-        volume: entity.volume,
-        intensityAvg: entity.intensityAvg,
-        fatigueAvg: entity.fatigueAvg,
-        createdAt: entity.createdAt,
-        completedAt: entity.completedAt,
-      );
+  WorkoutData _entityToWorkoutData(WorkoutEntity entity) {
+    final id = entity.workoutId;
+    if (id == null) throw ArgumentError('Для обновления нужен ID тренировки');
+    return WorkoutData(
+      workoutId: id,
+      duration: entity.duration,
+      notes: entity.notes,
+      volume: entity.volume,
+      // Временные значения для обязательных полей Drift. updateWorkout их не записывает.
+      intensityAvg: 0,
+      fatigueAvg: 0,
+      createdAt: entity.createdAt,
+      completedAt: entity.completedAt,
+    );
+  }
 }

@@ -8,9 +8,14 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
       {super.key,
       required this.title,
       this.action,
-      this.showBackButton = true});
+      this.subtitle,
+      this.trailing,
+      this.showBackButton = true})
+      : assert(action == null || trailing == null);
 
   final String title;
+  final String? subtitle;
+  final Widget? trailing;
   final bool showBackButton;
   final ({IconData icon, String tooltip, VoidCallback onPressed})? action;
 
@@ -26,6 +31,15 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: colors.surfaceColor,
       shape: CircleBorder(side: BorderSide(color: colors.contrastBorderColor)),
     );
+    final heading = Text(title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            color: colors.textPrimaryColor,
+            fontSize:
+                (MediaQuery.sizeOf(context).width * .052).clamp(18.0, 22.0),
+            height: 1.2,
+            fontWeight: AppConstants.fontWeightSemiBold));
     return AppBar(
       toolbarHeight: preferredSize.height,
       backgroundColor: colors.backgroundColor,
@@ -45,16 +59,26 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
                       BackButton(color: colors.textPrimaryColor, style: style)),
             )
           : null,
-      title: Text(title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-              color: colors.textPrimaryColor,
-              fontSize:
-                  (MediaQuery.sizeOf(context).width * .052).clamp(18.0, 22.0),
-              height: 1.2,
-              fontWeight: AppConstants.fontWeightSemiBold)),
+      title: subtitle == null
+          ? heading
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                  heading,
+                  Text(subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: AppConstants.fontSizeMedium,
+                          color: colors.textSecondaryColor,
+                          fontWeight: AppConstants.fontWeightNormal)),
+                ]),
       actions: [
+        if (trailing case final widget?)
+          Padding(
+              padding: const EdgeInsets.only(right: AppConstants.paddingXLarge),
+              child: widget),
         if (action case final button?)
           Padding(
               padding: const EdgeInsets.only(right: AppConstants.paddingXLarge),

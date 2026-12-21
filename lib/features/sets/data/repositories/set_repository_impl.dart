@@ -36,8 +36,17 @@ class SetRepositoryImpl implements SetRepository {
       );
 
   @override
-  Future<bool> updateSet(SetEntity set) =>
-      _database.updateSet(_entityToSetData(set));
+  Future<bool> updateSet(SetEntity set) {
+    final id = set.setId;
+    if (id == null) throw ArgumentError('Для обновления нужен ID подхода');
+    return _database.updateSetDetails(
+      setId: id,
+      weight: set.weight,
+      reps: set.reps,
+      restTime: set.restTime,
+      notes: set.notes,
+    );
+  }
 
   @override
   Future<int> deleteSet(int setId) {
@@ -53,18 +62,5 @@ class SetRepositoryImpl implements SetRepository {
         volume: data.volume,
         restTime: data.restTime,
         notes: data.notes,
-        order: data.order,
-      );
-
-  /// Преобразовать SetEntity в SetData для БД
-  SetData _entityToSetData(SetEntity entity) => SetData(
-        setId: entity.setId,
-        workoutExerciseId: entity.workoutExerciseId,
-        weight: entity.weight,
-        reps: entity.reps,
-        volume: entity.volume,
-        restTime: entity.restTime,
-        notes: entity.notes,
-        order: entity.order,
       );
 }

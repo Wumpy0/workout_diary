@@ -51,10 +51,4 @@ abstract class WorkoutRepository {
 
   /// Получить завершённые тренировки пользователя (Stream)
   Stream<List<WorkoutEntity>> watchCompletedWorkouts();
-
-  /// Получить завершённые тренировки за конкретный период
-  Future<List<WorkoutEntity>> getCompletedWorkoutsByDateRange({
-    required DateTime startDate,
-    required DateTime endDate,
-  });
 }

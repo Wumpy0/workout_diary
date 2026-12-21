@@ -23,8 +23,7 @@ void main() {
       weight: 12.25,
       reps: 8,
       restTime: 90,
-      notes: 'тяжело',
-      order: 1);
+      notes: 'тяжело');
   final fields = find.byType(TextFormField);
   final button = find.byType(FilledButton);
   SetFormData? result;
@@ -83,8 +82,7 @@ void main() {
   });
   testWidgets('Редактирование первого подхода и отмена', (t) async {
     await open(t,
-        sets: [first, first.copyWith(setId: 2, order: 2, weight: 15)],
-        initial: first);
+        sets: [first, first.copyWith(setId: 2, weight: 15)], initial: first);
     expect(find.text('Изменить подход'), findsOneWidget);
     expect(find.text('тяжело'), findsOneWidget);
     expect(find.text('Предыдущий подход'), findsNothing);

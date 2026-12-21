@@ -9,11 +9,13 @@ class WorkoutSetRow extends StatelessWidget {
   const WorkoutSetRow(
       {super.key,
       required this.set,
-      required this.onEdit,
-      required this.onDelete});
+      required this.number,
+      this.onEdit,
+      this.onDelete});
   final SetEntity set;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final int number;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -23,8 +25,8 @@ class WorkoutSetRow extends StatelessWidget {
     return Row(children: [
       SizedBox(
           width: 30,
-          child: Text('${set.order}',
-              style: secondary, textAlign: TextAlign.center)),
+          child:
+              Text('$number', style: secondary, textAlign: TextAlign.center)),
       Expanded(
           child: Text.rich(
               TextSpan(children: [
@@ -36,16 +38,18 @@ class WorkoutSetRow extends StatelessWidget {
               style: TextStyle(
                   color: colors.textPrimaryColor,
                   fontWeight: AppConstants.fontWeightSemiBold))),
-      IconButton(
-          tooltip: 'Редактировать подход ${set.order}',
-          onPressed: onEdit,
-          icon: Icon(Icons.edit_outlined,
-              size: 18, color: colors.textSecondaryColor)),
-      IconButton(
-          tooltip: 'Удалить подход ${set.order}',
-          onPressed: onDelete,
-          icon: Icon(Icons.delete_outline,
-              size: 18, color: colors.textSecondaryColor)),
+      if (onEdit != null)
+        IconButton(
+            tooltip: 'Редактировать подход $number',
+            onPressed: onEdit,
+            icon: Icon(Icons.edit_outlined,
+                size: 18, color: colors.textSecondaryColor)),
+      if (onDelete != null)
+        IconButton(
+            tooltip: 'Удалить подход $number',
+            onPressed: onDelete,
+            icon: Icon(Icons.delete_outline,
+                size: 18, color: colors.textSecondaryColor)),
     ]);
   }
 }

@@ -43,14 +43,18 @@ class GetWorkoutWithDetailsUseCase {
 
   Future<WorkoutEntity> loadDetails(WorkoutEntity workout) async {
     try {
-      final workoutExercises = await _workoutExerciseRepository
-          .getExercisesInWorkout(workout.workoutId);
+      final id = workout.workoutId;
+      if (id == null) throw WorkoutException('Тренировка ещё не сохранена');
+      final workoutExercises =
+          await _workoutExerciseRepository.getExercisesInWorkout(id);
 
       final exercisesWithSets = <WorkoutExerciseEntity>[];
       for (final workoutExercise in workoutExercises) {
-        final sets = await _setRepository.getSetsForExercise(
-          workoutExercise.workoutExerciseId,
-        );
+        final entryId = workoutExercise.workoutExerciseId;
+        if (entryId == null) {
+          throw WorkoutException('Упражнение ещё не сохранено');
+        }
+        final sets = await _setRepository.getSetsForExercise(entryId);
         exercisesWithSets.add(workoutExercise.copyWith(sets: sets));
       }
 

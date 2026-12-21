@@ -51,7 +51,7 @@ class _SetFormScreenState extends State<SetFormScreen> {
   void initState() {
     super.initState();
     final initial = widget.initialSet;
-    _setIndex = widget.sets.indexWhere((set) => set.setId == initial?.setId);
+    _setIndex = initial == null ? -1 : widget.sets.indexOf(initial);
     final source = initial ?? widget.sets.lastOrNull;
     _weight = source?.weight ?? 0;
     _reps = source?.reps ?? 10;

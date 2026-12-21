@@ -491,14 +491,28 @@ class AppDatabase extends _$AppDatabase {
   /// Обновить тренировку.
   /// Обновляет только поля `notes`, `createdAt`, `completedAt`.
   /// Возвращает `true`, если обновление прошло успешно, `false` если тренировка не изменилась.
-  Future<bool> updateWorkout(WorkoutData workout) async {
+  Future<bool> updateWorkout(WorkoutData workout) {
+    return updateWorkoutDetails(
+      workoutId: workout.workoutId,
+      notes: workout.notes,
+      createdAt: workout.createdAt,
+      completedAt: workout.completedAt,
+    );
+  }
+
+  Future<bool> updateWorkoutDetails({
+    required int workoutId,
+    required String notes,
+    required DateTime createdAt,
+    required DateTime? completedAt,
+  }) async {
     final rowsAffected = await (update(workouts)
-          ..where((w) => w.workoutId.equals(workout.workoutId)))
+          ..where((w) => w.workoutId.equals(workoutId)))
         .write(
       WorkoutsCompanion(
-        notes: Value(workout.notes),
-        createdAt: Value(workout.createdAt),
-        completedAt: Value(workout.completedAt),
+        notes: Value(notes),
+        createdAt: Value(createdAt),
+        completedAt: Value(completedAt),
       ),
     );
     return rowsAffected > 0;
@@ -597,16 +611,32 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Обновить подход
-  Future<bool> updateSet(SetData set) async {
-    final rowsAffected = await (update(sets)..where((s) => s.setId.equals(set.setId)))
-      .write(
-        SetsCompanion(
-          weight: Value(set.weight),
-          reps: Value(set.reps),
-          restTime: Value(set.restTime),
-          notes: Value(set.notes),
-        ),
-      );
+  Future<bool> updateSet(SetData set) {
+    return updateSetDetails(
+      setId: set.setId,
+      weight: set.weight,
+      reps: set.reps,
+      restTime: set.restTime,
+      notes: set.notes,
+    );
+  }
+
+  Future<bool> updateSetDetails({
+    required int setId,
+    required double weight,
+    required int reps,
+    required int restTime,
+    required String notes,
+  }) async {
+    final rowsAffected = await (update(sets)..where((s) => s.setId.equals(setId)))
+        .write(
+      SetsCompanion(
+        weight: Value(weight),
+        reps: Value(reps),
+        restTime: Value(restTime),
+        notes: Value(notes),
+      ),
+    );
     return rowsAffected > 0;
   }
 

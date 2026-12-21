@@ -14,16 +14,16 @@ class ExpandableExerciseWidget extends StatelessWidget {
       required this.sets,
       required this.expanded,
       required this.onToggle,
-      required this.onAddSet,
-      required this.onEditSet,
-      required this.onDeleteSet});
+      this.onAddSet,
+      this.onEditSet,
+      this.onDeleteSet});
   final ExerciseEntity exercise;
   final List<SetEntity> sets;
   final bool expanded;
   final VoidCallback onToggle;
-  final VoidCallback onAddSet;
-  final ValueChanged<SetEntity> onEditSet;
-  final ValueChanged<SetEntity> onDeleteSet;
+  final VoidCallback? onAddSet;
+  final ValueChanged<int>? onEditSet;
+  final ValueChanged<int>? onDeleteSet;
 
   String get _subtitle {
     final count = sets.length;
@@ -63,29 +63,35 @@ class ExpandableExerciseWidget extends StatelessWidget {
                 child: Material(
                     type: MaterialType.transparency,
                     child: Column(children: [
-                      for (final set in sets)
+                      for (final (index, set) in sets.indexed)
                         WorkoutSetRow(
-                            key: ValueKey(set.setId),
+                            key: ObjectKey(set),
+                            number: index + 1,
                             set: set,
-                            onEdit: () => onEditSet(set),
-                            onDelete: () => onDeleteSet(set)),
-                      SizedBox(
-                          width: double.infinity,
-                          child: TextButton.icon(
-                            onPressed: onAddSet,
-                            style: TextButton.styleFrom(
-                                foregroundColor: colors.accentColor),
-                            icon: CircleAvatar(
-                                radius: 11,
-                                backgroundColor: colors.accentSurfaceColor,
-                                child: Icon(Icons.add,
-                                    size: 14, color: colors.accentColor)),
-                            label: const Text('Добавить подход',
-                                style: TextStyle(
-                                    fontSize: AppConstants.fontSize13,
-                                    fontWeight:
-                                        AppConstants.fontWeightSemiBold)),
-                          )),
+                            onEdit: onEditSet == null
+                                ? null
+                                : () => onEditSet!(index),
+                            onDelete: onDeleteSet == null
+                                ? null
+                                : () => onDeleteSet!(index)),
+                      if (onAddSet != null)
+                        SizedBox(
+                            width: double.infinity,
+                            child: TextButton.icon(
+                              onPressed: onAddSet,
+                              style: TextButton.styleFrom(
+                                  foregroundColor: colors.accentColor),
+                              icon: CircleAvatar(
+                                  radius: 11,
+                                  backgroundColor: colors.accentSurfaceColor,
+                                  child: Icon(Icons.add,
+                                      size: 14, color: colors.accentColor)),
+                              label: const Text('Добавить подход',
+                                  style: TextStyle(
+                                      fontSize: AppConstants.fontSize13,
+                                      fontWeight:
+                                          AppConstants.fontWeightSemiBold)),
+                            )),
                     ])),
               ),
       ),

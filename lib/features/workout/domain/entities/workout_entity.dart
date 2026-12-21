@@ -2,48 +2,58 @@ import 'workout_exercise_entity.dart';
 
 /// Сущность тренировки
 class WorkoutEntity {
-  final int workoutId;
-  final int duration;
+  final int? workoutId;
   final String notes;
   final double volume;
-  final double intensityAvg;
-  final double fatigueAvg;
   final DateTime createdAt;
   final DateTime? completedAt;
-  /// Cписок упражнений в тренировке (опционально
+
+  /// null означает, что упражнения ещё не загружены.
   final List<WorkoutExerciseEntity>? workoutExercises;
 
-  const WorkoutEntity({
-    required this.workoutId,
-    required this.duration,
+  WorkoutEntity({
+    this.workoutId,
     this.notes = '',
-    required this.volume,
-    required this.intensityAvg,
-    required this.fatigueAvg,
     required this.createdAt,
     this.completedAt,
-    this.workoutExercises,
-  });
+    double? volume,
+    List<WorkoutExerciseEntity>? workoutExercises = const [],
+  })  : workoutExercises = workoutExercises == null
+            ? null
+            : List.unmodifiable(workoutExercises),
+        volume = volume ??
+            workoutExercises?.fold<double>(
+                0, (total, item) => total + item.volume) ??
+            0;
+
+  int get duration {
+    final end = completedAt;
+    if (end == null || end.isBefore(createdAt)) {
+      return 0;
+    }
+
+    // SQLite хранит обе даты с точностью до секунды
+    final startSeconds = createdAt.millisecondsSinceEpoch ~/ 1000;
+    final endSeconds = end.millisecondsSinceEpoch ~/ 1000;
+    return (endSeconds - startSeconds) ~/ Duration.secondsPerMinute;
+  }
 
   WorkoutEntity copyWith({
     int? workoutId,
-    int? duration,
     String? notes,
     DateTime? createdAt,
     DateTime? completedAt,
     List<WorkoutExerciseEntity>? workoutExercises,
-  }) =>
-    WorkoutEntity(
+  }) {
+    return WorkoutEntity(
       workoutId: workoutId ?? this.workoutId,
-      duration: duration ?? this.duration,
       notes: notes ?? this.notes,
-      volume: volume,
-      intensityAvg: intensityAvg,
-      fatigueAvg: fatigueAvg,
+      volume: workoutExercises == null ? volume : null,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
       workoutExercises: workoutExercises ?? this.workoutExercises,
     );
+  }
 
   @override
   String toString() =>
