@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/providers/theme_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/user_entity.dart';
@@ -33,106 +34,125 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       data: (user) {
         return Scaffold(
           body: SafeArea(
-            child: Stack(
-              children: [
-                SingleChildScrollView(
-                  child: user == null
+            child: SingleChildScrollView(
+              child: Stack(
+                children: [
+                  user == null
                       ? _buildCreateUserScreen(context, ref)
                       : Column(
                           children: [
                             _buildProfileHeader(context, user),
-                      Padding(
-                        padding: const EdgeInsets.all(AppConstants.paddingLarge),
-                        child: Column(
-                          children: [
-                            _ProfileField(
-                          label: 'Имя',
-                          value: user.name,
-                          icon: Icons.person,
-                          onEdit: (newValue) =>
-                              _updateUserField(context, ref, 'name', newValue, user),
-                        ),
-                        _ProfileField(
-                          label: 'Дата рождения',
-                          value: user.birthDate != null
-                              ? _formatDate(user.birthDate!)
-                              : 'Не указана',
-                          icon: Icons.calendar_today,
-                          onEdit: (newValue) async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate: user.birthDate ?? DateTime.now(),
-                              firstDate: DateTime(1950),
-                              lastDate: DateTime.now(),
-                            );
-                            if (date != null) {
-                              _updateUserField(context, ref, 'birthDate', date, user);
-                            }
-                          },
-                          isDate: true,
-                        ),
-                        _ProfileField(
-                          label: 'Пол',
-                          value: user.gender ?? 'Не указан',
-                          icon: Icons.wc,
-                          onEdit: (newValue) async {
-                            final selected = await showDialog<String>(
-                              context: context,
-                              builder: (context) => _GenderDialog(
-                                currentValue: user.gender,
+                            Padding(
+                              padding: const EdgeInsets.all(
+                                  AppConstants.paddingLarge),
+                              child: Column(
+                                children: [
+                                  _ProfileField(
+                                    label: 'Имя',
+                                    value: user.name,
+                                    icon: Icons.person,
+                                    onEdit: (newValue) => _updateUserField(
+                                        context, ref, 'name', newValue, user),
+                                  ),
+                                  _ProfileField(
+                                    label: 'Дата рождения',
+                                    value: user.birthDate != null
+                                        ? _formatDate(user.birthDate!)
+                                        : 'Не указана',
+                                    icon: Icons.calendar_today,
+                                    onEdit: (newValue) async {
+                                      final date = await showDatePicker(
+                                        context: context,
+                                        initialDate:
+                                            user.birthDate ?? DateTime.now(),
+                                        firstDate: DateTime(1950),
+                                        lastDate: DateTime.now(),
+                                      );
+                                      if (date != null && context.mounted) {
+                                        _updateUserField(context, ref,
+                                            'birthDate', date, user);
+                                      }
+                                    },
+                                    isDate: true,
+                                  ),
+                                  _ProfileField(
+                                    label: 'Пол',
+                                    value: user.gender ?? 'Не указан',
+                                    icon: Icons.wc,
+                                    onEdit: (newValue) async {
+                                      final selected = await showDialog<String>(
+                                        context: context,
+                                        builder: (context) => _GenderDialog(
+                                          currentValue: user.gender,
+                                        ),
+                                      );
+                                      if (selected != null && context.mounted) {
+                                        _updateUserField(context, ref, 'gender',
+                                            selected, user);
+                                      }
+                                    },
+                                    isDropdown: true,
+                                  ),
+                                  _ProfileField(
+                                    label: 'Рост (см)',
+                                    value: user.height != null
+                                        ? user.height!.toStringAsFixed(1)
+                                        : 'Не указан',
+                                    icon: Icons.height,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                            decimal: true),
+                                    onEdit: (newValue) => _updateUserField(
+                                      context,
+                                      ref,
+                                      'height',
+                                      newValue,
+                                      user,
+                                    ),
+                                  ),
+                                  _ProfileField(
+                                    label: 'Вес (кг)',
+                                    value: user.weight?.toStringAsFixed(1) ??
+                                        'Не указан',
+                                    icon: Icons.monitor_weight_outlined,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                            decimal: true),
+                                    onEdit: (newValue) => _updateUserField(
+                                      context,
+                                      ref,
+                                      'weight',
+                                      newValue,
+                                      user,
+                                    ),
+                                  ),
+                                  _ProfileField(
+                                    label: 'Индекс массы тела (ИМТ)',
+                                    value: user.bmi?.toStringAsFixed(1) ??
+                                        'Укажите рост и вес',
+                                    icon: Icons.calculate_outlined,
+                                    onEdit: null,
+                                    isReadOnly: true,
+                                  ),
+                                  _ProfileField(
+                                    label: 'Дата создания профиля',
+                                    value: _formatDate(user.createdAt),
+                                    icon: Icons.info,
+                                    onEdit: null,
+                                    isReadOnly: true,
+                                  ),
+                                ],
                               ),
-                            );
-                            if (selected != null) {
-                              _updateUserField(context, ref, 'gender', selected, user);
-                            }
-                          },
-                          isDropdown: true,
+                            ),
+                          ],
                         ),
-                        _ProfileField(
-                          label: 'Рост (см)',
-                          value: user.height != null
-                              ? user.height!.toStringAsFixed(1)
-                              : 'Не указан',
-                          icon: Icons.height,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onEdit: (newValue) => _updateUserField(
-                            context,
-                            ref,
-                            'height',
-                            newValue,
-                            user,
-                          ),
-                        ),
-                        _ProfileField(
-                          label: 'Вес (кг)',
-                          value: user.weight?.toStringAsFixed(1) ?? 'Не указан',
-                          icon: Icons.monitor_weight_outlined,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onEdit: (newValue) => _updateUserField(
-                            context, ref, 'weight', newValue, user,
-                          ),
-                        ),
-                        _ProfileField(
-                          label: 'Индекс массы тела (ИМТ)',
-                          value: user.bmi?.toStringAsFixed(1) ?? 'Укажите рост и вес',
-                          icon: Icons.calculate_outlined,
-                          onEdit: null,
-                          isReadOnly: true,
-                        ),
-                        _ProfileField(
-                          label: 'Дата создания профиля',
-                          value: _formatDate(user.createdAt),
-                          icon: Icons.info,
-                          onEdit: null,
-                          isReadOnly: true,
-                        ),
-                      ],
-                    ),
+                  const Positioned(
+                    top: AppConstants.paddingSmall,
+                    right: AppConstants.paddingSmall,
+                    child: _ThemeToggleButton(),
                   ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -148,8 +168,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     UserEntity user,
   ) async {
     try {
-      
-      final updateUserProfileUseCase = ref.read(updateUserProfileUseCaseProvider);
+      final updateUserProfileUseCase =
+          ref.read(updateUserProfileUseCaseProvider);
       UserEntity updatedUser = user;
 
       switch (field) {
@@ -164,7 +184,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           break;
         case 'height':
         case 'weight':
-          final number = double.tryParse((value as String).trim().replaceAll(',', '.'));
+          final number =
+              double.tryParse((value as String).trim().replaceAll(',', '.'));
           if (number == null) {
             throw UserException('Введите число');
           }
@@ -190,7 +211,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e is UserException ? e.message : 'Ошибка при обновлении профиля'),
+            content: Text(e is UserException
+                ? e.message
+                : 'Ошибка при обновлении профиля'),
             backgroundColor: context.themeColors.errorColor,
           ),
         );
@@ -208,7 +231,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(AppConstants.padding20),
               decoration: BoxDecoration(
-                color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
+                color: context.themeColors.accentColor
+                    .withValues(alpha: AppConstants.opacitySmall),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -299,7 +323,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     try {
-      final createUserProfileUseCase = ref.read(createUserProfileUseCaseProvider);
+      final createUserProfileUseCase =
+          ref.read(createUserProfileUseCaseProvider);
       await createUserProfileUseCase(name: name);
 
       if (mounted && context.mounted) {
@@ -333,8 +358,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            context.themeColors.accentColor.withOpacity(AppConstants.opacityLight),
-            context.themeColors.accentColor.withOpacity(AppConstants.opacityXSmall),
+            context.themeColors.accentColor
+                .withValues(alpha: AppConstants.opacityLight),
+            context.themeColors.accentColor
+                .withValues(alpha: AppConstants.opacityXSmall),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -346,7 +373,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.all(AppConstants.paddingXLarge),
             decoration: BoxDecoration(
               color: context.themeColors.accentColor
-                  .withOpacity(AppConstants.opacityMedium),
+                  .withValues(alpha: AppConstants.opacityMedium),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -369,6 +396,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   String _formatDate(DateTime date) {
     return '${date.day}.${date.month}.${date.year}';
+  }
+}
+
+class _ThemeToggleButton extends ConsumerWidget {
+  const _ThemeToggleButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: dark ? 'Включить светлую тему' : 'Включить тёмную тему',
+      icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+      color: context.themeColors.accentColor,
+      onPressed: () async {
+        try {
+          await ref.read(themeModeProvider.notifier).toggle();
+        } catch (_) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content:
+                    Text('Не удалось сохранить тему для следующего запуска')),
+          );
+        }
+      },
+    );
   }
 }
 
@@ -411,7 +464,8 @@ class _ProfileField extends StatelessWidget {
             onTap: isReadOnly || onEdit == null
                 ? null
                 : () => _showEditDialog(context),
-            borderRadius: BorderRadius.circular(AppConstants.borderRadiusMedium),
+            borderRadius:
+                BorderRadius.circular(AppConstants.borderRadiusMedium),
             child: Padding(
               padding: const EdgeInsets.all(AppConstants.paddingLarge),
               child: Row(
@@ -419,8 +473,10 @@ class _ProfileField extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(AppConstants.paddingSmall),
                     decoration: BoxDecoration(
-                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacitySmall),
-                      borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
+                      color: context.themeColors.accentColor
+                          .withValues(alpha: AppConstants.opacitySmall),
+                      borderRadius:
+                          BorderRadius.circular(AppConstants.borderRadiusSmall),
                     ),
                     child: Icon(
                       icon,
@@ -435,16 +491,20 @@ class _ProfileField extends StatelessWidget {
                       children: [
                         Text(
                           label,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(
                                 color: context.themeColors.tertiaryTextColor,
                               ),
                         ),
                         const SizedBox(height: AppConstants.padding6),
                         Text(
                           value,
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: AppConstants.fontWeightMedium,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: AppConstants.fontWeightMedium,
+                                  ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -453,7 +513,8 @@ class _ProfileField extends StatelessWidget {
                   if (!isReadOnly)
                     Icon(
                       Icons.edit,
-                      color: context.themeColors.accentColor.withOpacity(AppConstants.opacityDisabled),
+                      color: context.themeColors.accentColor
+                          .withValues(alpha: AppConstants.opacityDisabled),
                       size: AppConstants.iconSize20,
                     ),
                 ],
@@ -482,7 +543,9 @@ class _ProfileField extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge)),
+        shape: RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(AppConstants.borderRadiusLarge)),
         child: Padding(
           padding: const EdgeInsets.all(AppConstants.paddingXLarge),
           child: Column(
@@ -501,11 +564,14 @@ class _ProfileField extends StatelessWidget {
                 keyboardType: keyboardType,
                 decoration: InputDecoration(
                   hintText: value == 'Не указан' ? 'Не указан' : label,
-                  contentPadding: const EdgeInsets.all(AppConstants.paddingMedium),
+                  contentPadding:
+                      const EdgeInsets.all(AppConstants.paddingMedium),
                 ).withFieldBorder(
                   OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
-                    borderSide: BorderSide(color: context.themeColors.borderColor),
+                    borderRadius:
+                        BorderRadius.circular(AppConstants.borderRadiusSmall),
+                    borderSide:
+                        BorderSide(color: context.themeColors.borderColor),
                   ),
                 ),
               ),
@@ -516,9 +582,11 @@ class _ProfileField extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: AppConstants.paddingMedium),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppConstants.borderRadiusSmall),
+                          borderRadius: BorderRadius.circular(
+                              AppConstants.borderRadiusSmall),
                         ),
                       ),
                       child: const Text('Отмена'),
@@ -532,14 +600,16 @@ class _ProfileField extends StatelessWidget {
                         Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: AppConstants.paddingMedium),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: AppConstants.paddingMedium),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                       child: Text(
                         'Сохранить',
-                        style: TextStyle(color: context.themeColors.onAccentColor),
+                        style:
+                            TextStyle(color: context.themeColors.onAccentColor),
                       ),
                     ),
                   ),
@@ -597,14 +667,14 @@ class _GenderDialog extends StatelessWidget {
 
   Widget _genderOption(BuildContext context, String code, String label) {
     final colors = context.themeColors;
-    
+
     return InkWell(
       onTap: () => Navigator.pop(context, code),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: currentValue == code
-              ? context.themeColors.accentColor.withOpacity(0.1)
+              ? context.themeColors.accentColor.withValues(alpha: 0.1)
               : colors.contrastBackgroundColor,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(

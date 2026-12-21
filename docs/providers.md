@@ -2,11 +2,16 @@
 
 Документ описывает текущую реализацию Riverpod в `lib/`. Провайдеры здесь одновременно выполняют две роли: собирают зависимости приложения и предоставляют UI данные/состояние.
 
+`themeModeProvider` управляет темой приложения. До запуска `MyApp` контроллер читает настройку из `SharedPreferencesAsync`. По умолчанию используется тёмная тема. Кнопка в профиле переключает тему и сохраняет выбор на устройстве.
+
 ## Общая схема
 
 ```mermaid
 flowchart TD
     Root[ProviderScope<br/>main.dart] --> DB[databaseProvider<br/>AppDatabase]
+
+    Root --> Theme[themeModeProvider]
+    Theme --> App[MyApp]
 
     DB --> ExRepo[exerciseRepositoryProvider]
     DB --> UserRepo[userRepositoryProvider]
