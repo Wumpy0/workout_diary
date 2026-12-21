@@ -1,20 +1,47 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 import '../../../../../core/theme/app_colors.dart';
-import '../../../domain/entities/strength_point_entity.dart';
 
-class StrengthChart extends StatelessWidget {
-  final List<StrengthPointEntity> points;
-  const StrengthChart({super.key, required this.points});
+typedef ChartPoint = ({DateTime date, double? value});
+
+enum ChartMetric {
+  strength('Индекс', 'СИЛА', '', 'п.'),
+  volume('Объём', 'ОБЪЁМ', ' кг', 'кг'),
+  intensity('Интенсивность', 'ИНТЕНСИВНОСТЬ', ' %', 'п.п.');
+
+  const ChartMetric(this.title, this.watermark, this.unit, this.changeUnit);
+
+  final String title;
+  final String watermark;
+  final String unit;
+  final String changeUnit;
+
+  static final _number = NumberFormat('#,##0.#', 'ru');
+
+  String format(double value) {
+    if (this == strength) return value.round().toString();
+    return _number.format(value);
+  }
+
+  String tooltip(double? value) {
+    if (value == null) return 'Пока нет оценки';
+    return '$title ${format(value)}$unit';
+  }
+}
+
+class WorkoutChart extends StatelessWidget {
+  final List<ChartPoint> points;
+  final ChartMetric metric;
+  const WorkoutChart({super.key, required this.points, required this.metric});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final date = DateFormat('dd.MM.yyyy');
-    final height = points.any((point) => !point.hasScore) ? 137.0 : 117.0;
+    final height = points.any((point) => point.value == null) ? 137.0 : 117.0;
     return AspectRatio(
       aspectRatio: 300 / height,
       child: LayoutBuilder(builder: (context, constraints) {
@@ -22,8 +49,8 @@ class StrengthChart extends StatelessWidget {
         final halfGap = points.length > 1 ? 131 / (points.length - 1) : 150.0;
         return Stack(fit: StackFit.expand, children: [
           CustomPaint(
-              painter: _StrengthChartPainter(
-                  points, colors, DefaultTextStyle.of(context).style)),
+              painter: _WorkoutChartPainter(
+                  points, metric, colors, DefaultTextStyle.of(context).style)),
           for (final (i, point) in points.indexed)
             Positioned(
               left: i == 0 ? 0 : scale * (_x(i, points.length) - halfGap),
@@ -34,7 +61,7 @@ class StrengthChart extends StatelessWidget {
               bottom: 0,
               child: Tooltip(
                 message:
-                    '${date.format(point.date.toLocal())} · ${point.hasScore ? 'Индекс ${point.index!.round()}' : 'Пока нет оценки'}',
+                    '${date.format(point.date.toLocal())} · ${metric.tooltip(point.value)}',
                 child: const Listener(behavior: HitTestBehavior.opaque),
               ),
             ),
@@ -46,11 +73,12 @@ class StrengthChart extends StatelessWidget {
 
 double _x(int i, int count) => count == 1 ? 139 : 8 + i * 262 / (count - 1);
 
-class _StrengthChartPainter extends CustomPainter {
-  final List<StrengthPointEntity> points;
+class _WorkoutChartPainter extends CustomPainter {
+  final List<ChartPoint> points;
+  final ChartMetric metric;
   final AppColorsTheme colors;
   final TextStyle textStyle;
-  _StrengthChartPainter(this.points, this.colors, this.textStyle);
+  _WorkoutChartPainter(this.points, this.metric, this.colors, this.textStyle);
 
   // Три деления и запас по краям. Минимальный шаг ограничивает масштаб
   // при небольших колебаниях или одинаковых значениях.
@@ -76,7 +104,7 @@ class _StrengthChartPainter extends CustomPainter {
       final step = math.max(5.0, (magnitude * factor).roundToDouble());
       if (step < target) continue;
       final center = low + (high - low) / 2;
-      final middle = (center / step).roundToDouble() * step;
+      final middle = math.max(step, (center / step).roundToDouble() * step);
       if (low >= middle - step * 1.1 && high <= middle + step * 1.4) {
         return (middle: middle, step: step);
       }
@@ -90,7 +118,7 @@ class _StrengthChartPainter extends CustomPainter {
     final ratio = size.width / 300;
     canvas.scale(ratio);
     final values =
-        points.map((point) => point.index).whereType<double>().toList();
+        points.map((point) => point.value).whereType<double>().toList();
     final scale = _scale(values);
     final grid = Paint()..color = colors.strengthGridColor;
     for (var i = -1; i <= 1; i++) {
@@ -100,19 +128,23 @@ class _StrengthChartPainter extends CustomPainter {
       }
       if (values.isNotEmpty) {
         final value = scale.middle - i * scale.step;
-        _text(canvas, value.round().toString(), colors.activityLabelColor, 11,
-            Offset(298, y),
+        final label = metric == ChartMetric.volume &&
+                value.abs() >= 1000 &&
+                scale.step >= 100
+            ? '${metric.format(value / 1000)}к'
+            : value.round().toString();
+        _text(canvas, label, colors.activityLabelColor, 11, Offset(298, y),
             maxWidth: 23);
       }
     }
-    _text(canvas, 'СИЛА', colors.strengthWatermarkColor, 76,
+    _text(canvas, metric.watermark, colors.strengthWatermarkColor, 76,
         const Offset(139, 68),
         maxWidth: 248, center: true);
 
     final positions = <Offset>[];
     final segment = <Offset>[];
     for (final (i, point) in points.indexed) {
-      final value = point.index;
+      final value = point.value;
       final x = _x(i, points.length);
       if (value == null) {
         _drawSegment(canvas, segment);
@@ -197,7 +229,8 @@ class _StrengthChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StrengthChartPainter oldDelegate) =>
+  bool shouldRepaint(_WorkoutChartPainter oldDelegate) =>
+      oldDelegate.metric != metric ||
       oldDelegate.points != points ||
       oldDelegate.colors != colors ||
       oldDelegate.textStyle != textStyle;

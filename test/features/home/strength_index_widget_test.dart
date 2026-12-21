@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_app/core/theme/app_theme.dart';
 import 'package:workout_app/features/home/domain/entities/strength_point_entity.dart';
 import 'package:workout_app/features/home/presentation/providers/home_providers.dart';
-import 'package:workout_app/features/home/presentation/widgets/strength/strength_chart.dart';
-import 'package:workout_app/features/home/presentation/widgets/strength/strength_index_widget.dart';
+import 'package:workout_app/features/home/presentation/widgets/charts/workout_chart.dart';
+import 'package:workout_app/features/home/presentation/widgets/charts/strength_index_widget.dart';
 
 void main() {
   Future<void> show(WidgetTester tester, List<double?> scores,
@@ -47,8 +47,7 @@ void main() {
   testWidgets('Одинаковые значения, разрыв, последние восемь тренировок',
       (t) async {
     await show(t, [98, 103, 103, null, 103, 103, 103, 103, 103]);
-    expect(
-        t.widget<StrengthChart>(find.byType(StrengthChart)).points.length, 8);
+    expect(t.widget<WorkoutChart>(find.byType(WorkoutChart)).points.length, 8);
     expect(find.text('0 п.'), findsOneWidget);
     expect(find.byTooltip('01.01.2026 · Индекс 98'), findsNothing);
     final marker = find.byTooltip('04.01.2026 · Пока нет оценки');

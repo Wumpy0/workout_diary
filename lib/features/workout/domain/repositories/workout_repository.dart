@@ -1,9 +1,17 @@
 import '../entities/workout_entity.dart';
+import '../entities/workout_metric_point.dart';
 import '../entities/workout_strength_input.dart';
 
 abstract class WorkoutRepository {
   /// Завершённые тренировки в порядке createdAt, workoutId.
   Stream<List<WorkoutStrengthInput>> watchWorkoutStrengthInputs();
+
+  /// Последние завершённые тренировки от старых к новым.
+  Stream<List<WorkoutMetricPoint>> watchRecentWorkoutVolume(
+      {required int limit});
+
+  Stream<List<WorkoutMetricPoint>> watchRecentWorkoutIntensity(
+      {required int limit});
 
   /// Получить тренировку по ID
   Future<WorkoutEntity?> getWorkoutById(int workoutId);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -37,6 +38,35 @@ void main() {
   Future<WorkoutExerciseData> entry(int id) async {
     return (await db.getExercisesInWorkout(id)).single;
   }
+
+  test(
+      'Графики получают только последние завершённые тренировки и реагируют на правки',
+      () async {
+    await add(await workout(), 100);
+    await add(await workout(), 0);
+    final recent = await workout(day: 1);
+    final item = await add(recent, 75, reps: 4);
+    await workout(active: true, day: 2);
+    final volume = StreamIterator(db.watchRecentWorkoutVolume(limit: 2));
+    final intensity = StreamIterator(db.watchRecentWorkoutIntensity(limit: 2));
+    addTearDown(volume.cancel);
+    addTearDown(intensity.cancel);
+    expect(await volume.moveNext(), isTrue);
+    expect(await intensity.moveNext(), isTrue);
+    expect(volume.current.map((row) => row.value), [0, 300]);
+    expect(intensity.current.map((row) => row.value), [null, 75]);
+    final set = (await db.getSetsForExercise(item)).single;
+    await db.updateSet(set.copyWith(weight: 60));
+    expect(await volume.moveNext(), isTrue);
+    expect(await intensity.moveNext(), isTrue);
+    expect(volume.current.last.value, 240);
+    expect(intensity.current.last.value, 60);
+    await db.deleteWorkout(recent);
+    expect(await volume.moveNext(), isTrue);
+    expect(await intensity.moveNext(), isTrue);
+    expect(volume.current.map((row) => row.value), [100, 0]);
+    expect(intensity.current.map((row) => row.value), [null, null]);
+  });
 
   test('1ПМ считается для всех повторений, в график входят только 1–10',
       () async {

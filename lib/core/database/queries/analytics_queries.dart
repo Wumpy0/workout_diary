@@ -43,6 +43,40 @@ extension AnalyticsQueries on AppDatabase {
         .watch();
   }
 
+  Stream<List<({DateTime date, double? value})>> watchRecentWorkoutVolume(
+      {required int limit}) {
+    return _watchRecentMetric(workouts.volume, limit);
+  }
+
+  Stream<List<({DateTime date, double? value})>> watchRecentWorkoutIntensity(
+      {required int limit}) {
+    // Без опорного 1ПМ ноль в БД означает отсутствие оценки.
+    final intensity = FunctionCallExpression<double>('NULLIF', [
+      workouts.intensityAvg,
+      const Constant(0),
+    ]);
+    return _watchRecentMetric(intensity, limit);
+  }
+
+  Stream<List<({DateTime date, double? value})>> _watchRecentMetric(
+    Expression<double> metric,
+    int limit,
+  ) {
+    final query = selectOnly(workouts)
+      ..addColumns([workouts.createdAt, metric])
+      ..where(workouts.completedAt.isNotNull())
+      ..orderBy([
+        OrderingTerm.desc(workouts.createdAt),
+        OrderingTerm.desc(workouts.workoutId),
+      ])
+      ..limit(limit);
+    return query
+        .map((row) =>
+            (date: row.read(workouts.createdAt)!, value: row.read(metric)))
+        .watch()
+        .map((rows) => rows.reversed.toList());
+  }
+
   /// Получить статистику за период
   Future<Map<String, dynamic>> getStatisticsForPeriod({
     required DateTime startDate,

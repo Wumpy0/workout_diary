@@ -5,6 +5,7 @@ import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../sets/domain/entities/set_entity.dart';
 import '../../domain/entities/workout_entity.dart';
 import '../../domain/entities/workout_exercise_entity.dart';
+import '../../domain/entities/workout_metric_point.dart';
 import '../../domain/entities/workout_strength_input.dart';
 import '../../domain/repositories/workout_repository.dart';
 
@@ -12,6 +13,18 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
   final AppDatabase _database;
 
   WorkoutRepositoryImpl({required AppDatabase database}) : _database = database;
+
+  @override
+  Stream<List<WorkoutMetricPoint>> watchRecentWorkoutVolume(
+      {required int limit}) {
+    return _database.watchRecentWorkoutVolume(limit: limit);
+  }
+
+  @override
+  Stream<List<WorkoutMetricPoint>> watchRecentWorkoutIntensity(
+      {required int limit}) {
+    return _database.watchRecentWorkoutIntensity(limit: limit);
+  }
 
   @override
   Future<WorkoutEntity?> getWorkoutWithDetails(int workoutId) async {

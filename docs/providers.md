@@ -24,6 +24,11 @@ flowchart TD
     Activity --> Home[workoutActivityProvider]
     WorkoutRepo --> Strength[watchStrengthIndexUseCaseProvider]
     Calculator[strengthIndexCalculatorProvider] --> Strength
+    WorkoutRepo --> Volume[watchWorkoutVolumeUseCaseProvider]
+    Volume --> VolumeChart[workoutVolumeProvider]
+
+    WorkoutRepo --> Intensity[watchWorkoutIntensityUseCaseProvider]
+    Intensity --> IntensityChart[workoutIntensityProvider]
     Strength --> Chart[strengthIndexProvider]
     WorkoutExerciseRepo --> WorkoutUseCases
     SetRepo --> SetUseCases[Set use cases]
@@ -56,7 +61,7 @@ flowchart TD
 
 | Feature | Провайдеры |
 | --- | --- |
-| Home | `watchWorkoutActivityUseCaseProvider`, `watchStrengthIndexUseCaseProvider` |
+| Home | `watchWorkoutActivityUseCaseProvider`, `watchStrengthIndexUseCaseProvider`, `watchWorkoutVolumeUseCaseProvider`, `watchWorkoutIntensityUseCaseProvider` |
 | Exercises | `watchRecentExercisesUseCaseProvider`, `watchExerciseMuscleGroupsUseCaseProvider`, `watchExerciseTypesUseCaseProvider`, `watchExercisesByCriteriaUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
 | Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider`, `deleteSetUseCaseProvider` |
@@ -84,6 +89,8 @@ flowchart TD
 | `userIdProvider` | `FutureProvider<int>` | Получает ID пользователя для связанных с пользователем запросов. Сейчас при отсутствии пользователя возвращает `-1`, а не `null`. |
 
 ### Home
+
+`workoutVolumeProvider` и `workoutIntensityProvider` независимо подписываются на данные восьми последних завершённых тренировок. Каждый запрос выбирает дату и только свой показатель. Когда виджет убран, `autoDispose` освобождает его подписку. Нулевая интенсивность в БД означает отсутствие оценки.
 
 `strengthIndexProvider` возвращает поток точек по завершённым тренировкам. `watchStrengthIndexUseCaseProvider` объединяет данные `WorkoutRepository.watchWorkoutStrengthInputs()` и калькулятор из `strengthIndexCalculatorProvider`. Изменения тренировок, упражнений и подходов приводят к пересчёту истории. Виджет показывает последние восемь тренировок.
 

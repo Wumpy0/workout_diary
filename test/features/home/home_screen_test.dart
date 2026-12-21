@@ -10,12 +10,16 @@ import 'package:workout_app/features/home/domain/entities/workout_activity_entit
 import 'package:workout_app/features/home/presentation/pages/home_screen.dart';
 import 'package:workout_app/features/home/presentation/providers/home_providers.dart';
 import 'package:workout_app/features/home/presentation/widgets/activity/workout_streak_badge.dart';
+import 'package:workout_app/features/home/presentation/widgets/charts/workout_intensity_widget.dart';
+import 'package:workout_app/features/home/presentation/widgets/charts/workout_volume_widget.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('ru_RU'));
   testWidgets('Ошибка, повторная загрузка и пустая история', (tester) async {
     var attempts = 0;
     await tester.pumpWidget(ProviderScope(overrides: [
+      workoutVolumeProvider.overrideWith((ref) => Stream.value(const [])),
+      workoutIntensityProvider.overrideWith((ref) => Stream.value(const [])),
       strengthIndexProvider.overrideWith((ref) => Stream.value(const [])),
       workoutActivityProvider.overrideWith((ref) {
         attempts++;
@@ -52,7 +56,69 @@ void main() {
           'assets/streak-flames/${entry.value}.svg');
     }
   });
+  testWidgets('Каждый график можно показать отдельно', (tester) async {
+    for (final widget in const [
+      WorkoutVolumeWidget(),
+      WorkoutIntensityWidget()
+    ]) {
+      final subscriptions = <String>[];
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(widget.runtimeType),
+        overrides: [
+          workoutVolumeProvider.overrideWith((ref) {
+            subscriptions.add('volume');
+            return Stream.value([(date: DateTime(2026, 12, 9), value: 750.0)]);
+          }),
+          workoutIntensityProvider.overrideWith((ref) {
+            subscriptions.add('intensity');
+            return Stream.value([(date: DateTime(2026, 12, 9), value: 72.5)]);
+          }),
+        ],
+        child: MaterialApp(home: Scaffold(body: widget)),
+      ));
+      await tester.pumpAndSettle();
+      final volume = widget is WorkoutVolumeWidget;
+      expect(subscriptions, [volume ? 'volume' : 'intensity']);
+      expect(find.text('750 кг'), volume ? findsOneWidget : findsNothing);
+      expect(find.text('72,5 %'), volume ? findsNothing : findsOneWidget);
+    }
+  });
+
   for (final theme in [AppTheme.light, AppTheme.dark]) {
+    testWidgets('Объём и интенсивность на главном экране, ${theme.brightness}',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final today = DateTime(2026, 12, 9);
+      await tester.pumpWidget(ProviderScope(overrides: [
+        strengthIndexProvider.overrideWith((ref) => Stream.value(const [])),
+        workoutActivityProvider.overrideWith((ref) => Stream.value(
+              WorkoutActivityEntity.fromDates([today], today),
+            )),
+        workoutVolumeProvider.overrideWith((ref) => Stream.value([
+              (date: DateTime(2026, 12, 7), value: 900.0),
+              (date: DateTime(2026, 12, 8), value: 0.0),
+              (date: today, value: 750.0),
+            ])),
+        workoutIntensityProvider.overrideWith((ref) => Stream.value([
+              (date: DateTime(2026, 12, 7), value: 80.0),
+              (date: DateTime(2026, 12, 8), value: null),
+              (date: today, value: 72.5),
+            ])),
+      ], child: MaterialApp(theme: theme, home: const HomeScreen())));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(find.text('Объём'), findsOneWidget);
+      expect(find.text('750 кг'), findsOneWidget);
+      expect(find.text('+750 кг'), findsOneWidget);
+      expect(find.text('Интенсивность'), findsOneWidget);
+      expect(find.text('72,5 %'), findsOneWidget);
+      expect(find.text('−7,5 п.п.'), findsOneWidget);
+      expect(find.byTooltip('08.12.2026 · Пока нет оценки'), findsOneWidget);
+      expect(find.byTooltip('09.12.2026 · Объём 750 кг'), findsOneWidget);
+    });
+
     testWidgets('Календарь и переход в историю, ${theme.brightness}',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -61,6 +127,8 @@ void main() {
       final activity = WorkoutActivityEntity.fromDates(
           [today, DateTime(2026, 12, 1)], today);
       await tester.pumpWidget(ProviderScope(overrides: [
+        workoutVolumeProvider.overrideWith((ref) => Stream.value(const [])),
+        workoutIntensityProvider.overrideWith((ref) => Stream.value(const [])),
         strengthIndexProvider.overrideWith((ref) => Stream.value(const [])),
         workoutActivityProvider.overrideWith((ref) => Stream.value(activity)),
         workoutDaysProvider

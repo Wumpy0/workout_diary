@@ -24,3 +24,15 @@ final watchWorkoutActivityUseCaseProvider =
   final workoutRepo = ref.watch(workoutRepositoryProvider);
   return WatchWorkoutActivityUseCase(workoutRepository: workoutRepo);
 });
+
+final watchWorkoutVolumeUseCaseProvider =
+    Provider<WatchWorkoutVolumeUseCase>((ref) {
+  final workoutRepo = ref.watch(workoutRepositoryProvider);
+  return WatchWorkoutVolumeUseCase(workoutRepository: workoutRepo);
+});
+
+final watchWorkoutIntensityUseCaseProvider =
+    Provider<WatchWorkoutIntensityUseCase>((ref) {
+  final workoutRepo = ref.watch(workoutRepositoryProvider);
+  return WatchWorkoutIntensityUseCase(workoutRepository: workoutRepo);
+});
