@@ -12,10 +12,12 @@ import 'package:workout_app/features/history/data/repositories/history_repositor
 import 'package:workout_app/features/history/domain/entities/workout_details.dart';
 import 'package:workout_app/features/history/domain/usecases/history_exception.dart';
 import 'package:workout_app/features/history/domain/usecases/save_workout_edits_use_case.dart';
+import 'package:workout_app/features/history/domain/usecases/watch_day_workouts_use_case.dart';
 import 'package:workout_app/features/history/presentation/pages/workout_history_screen.dart';
 import 'package:workout_app/features/history/presentation/providers/workout_edit_controller.dart';
 import 'package:workout_app/features/home/domain/services/strength_index_calculator.dart';
 import 'package:workout_app/features/sets/domain/entities/set_entity.dart';
+import 'package:workout_app/features/workout/data/repositories/workout_repository_impl.dart';
 import 'package:workout_app/features/workout/domain/entities/workout_entity.dart';
 import 'package:workout_app/features/workout/domain/entities/workout_exercise_entity.dart';
 
@@ -24,13 +26,16 @@ void main() {
   setUpAll(() => initializeDateFormatting('ru_RU'));
   late AppDatabase db;
   late HistoryRepositoryImpl repo;
+  late WatchDayWorkoutsUseCase watchDay;
   late SaveWorkoutEditsUseCase save;
   late ExerciseData exercise;
   final day = DateTime(2026, 12, 31);
   final tomorrow = DateTime(2027);
   setUp(() async {
     db = AppDatabase.inMemory();
-    repo = HistoryRepositoryImpl(database: db);
+    final workouts = WorkoutRepositoryImpl(database: db);
+    watchDay = WatchDayWorkoutsUseCase(repository: workouts);
+    repo = HistoryRepositoryImpl(database: db, workoutRepository: workouts);
     save = SaveWorkoutEditsUseCase(repository: repo);
     exercise = (await db.getAllExercises()).first;
   });
@@ -56,13 +61,12 @@ void main() {
     await create(tomorrow);
     expect(
         await repo.watchDays(day, DateTime(2027, 1, 7)).first, {day, tomorrow});
-    final items = await repo.watchSessions(day, tomorrow).first;
+    final items = await watchDay(day).first;
     expect(items.map((e) => e.workoutId), [first, second]);
     await save(items.last, items.last.copyWith(workoutExercises: []));
     expect(await db.getWorkoutById(second), isNull);
     expect((await db.getCurrentWorkout())!.workoutId, active);
-    expect((await repo.watchSessions(day, tomorrow).first).single.workoutId,
-        first);
+    expect((await watchDay(day).first).single.workoutId, first);
   });
 
   test(
@@ -77,7 +81,7 @@ void main() {
     addTearDown(stream.cancel);
     await stream.moveNext();
     final before = stream.current.last.index;
-    final original = (await repo.watchSessions(day, tomorrow).first).first;
+    final original = (await watchDay(day).first).first;
     final item = original.entries.single;
     final updated = SetEntity(
         setId: item.loadedSets.single.setId,
@@ -97,7 +101,7 @@ void main() {
     expect(row.createdAt, original.createdAt);
     expect(row.completedAt, original.completedAt);
     expect(
-        (await repo.watchSessions(day, tomorrow).first)
+        (await watchDay(day).first)
             .first
             .entries
             .single
@@ -113,7 +117,7 @@ void main() {
       () async {
     await create(day);
     await create(day);
-    final list = await repo.watchSessions(day, tomorrow).first;
+    final list = await watchDay(day).first;
     final a = list.first;
     final item = a.entries.single;
     const added = SetEntity(weight: 10, reps: 6, restTime: 60, notes: '');
@@ -128,8 +132,7 @@ void main() {
               ])
             ])),
         throwsA(isA<HistoryException>()));
-    expect((await repo.watchSessions(day, tomorrow).first).first.matches(a),
-        isTrue);
+    expect((await watchDay(day).first).first.matches(a), isTrue);
     await save(
         a,
         a.copyWith(workoutExercises: [
@@ -139,7 +142,7 @@ void main() {
               exercise: item.exercise,
               sets: [added])
         ]));
-    final result = (await repo.watchSessions(day, tomorrow).first).first;
+    final result = (await watchDay(day).first).first;
     expect(result.entries.length, 2);
     expect(
         (await db.getSetsForExercise(item.workoutExerciseId!)).single.order, 1);
@@ -148,7 +151,7 @@ void main() {
 
   test('Незагруженные данные нельзя принять за удаление', () async {
     final id = await create(day);
-    final original = (await repo.watchSessions(day, tomorrow).first).single;
+    final original = (await watchDay(day).first).single;
     final incomplete = WorkoutEntity(
       workoutId: id,
       createdAt: original.createdAt,
@@ -171,7 +174,7 @@ void main() {
 
   test('Два повтора без ID редактируются независимо до сохранения', () async {
     await create(day);
-    final original = (await repo.watchSessions(day, tomorrow).first).single;
+    final original = (await watchDay(day).first).single;
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final provider = workoutEditProvider(original);
@@ -198,7 +201,7 @@ void main() {
     final edited = container.read(provider);
     expect(edited.volume, 200);
     await save(original, edited);
-    final result = (await repo.watchSessions(day, tomorrow).first).single;
+    final result = (await watchDay(day).first).single;
     expect(result.entries, hasLength(2));
     final added = result.entries.last;
     expect(added.workoutExerciseId, isNotNull);

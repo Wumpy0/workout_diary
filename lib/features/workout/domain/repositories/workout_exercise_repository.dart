@@ -12,7 +12,6 @@ abstract class WorkoutExerciseRepository {
   Future<int> addExerciseToWorkout({
     required int workoutId,
     required int exerciseId,
-    String? notes,
   });
 
   /// Удалить упражнение из тренировки

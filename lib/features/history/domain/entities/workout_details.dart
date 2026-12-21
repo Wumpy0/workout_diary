@@ -15,7 +15,6 @@ extension WorkoutDetails on WorkoutEntity {
     return workoutId == other.workoutId &&
         createdAt == other.createdAt &&
         completedAt == other.completedAt &&
-        notes == other.notes &&
         items.length == previous.length &&
         items.indexed.every((pair) => pair.$2.matches(previous[pair.$1]));
   }
@@ -30,7 +29,6 @@ extension ExerciseDetails on WorkoutExerciseEntity {
     final previous = other.loadedSets;
     return workoutExerciseId == other.workoutExerciseId &&
         exerciseId == other.exerciseId &&
-        notes == other.notes &&
         items.length == previous.length &&
         items.indexed.every((pair) => pair.$2.matches(previous[pair.$1]));
   }

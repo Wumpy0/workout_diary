@@ -21,14 +21,6 @@ final exerciseSearchProvider = StreamProvider.autoDispose
   return watchExercises(criteria);
 });
 
-/// Future загрузка упражнения по ID (с кэшированием)
-/// Presentation слой: для UI
-final getExerciseByIdProvider = FutureProvider.autoDispose
-    .family<ExerciseEntity?, int>((ref, exerciseId) async {
-  final getExerciseByIdUseCase = ref.watch(getExerciseByIdUseCaseProvider);
-  return getExerciseByIdUseCase(exerciseId);
-});
-
 final recentExercisesProvider =
     StreamProvider.autoDispose<List<ExerciseEntity>>((ref) {
   final watchRecent = ref.watch(watchRecentExercisesUseCaseProvider);

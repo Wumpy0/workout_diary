@@ -1,14 +1,13 @@
 import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../sets/domain/entities/set_entity.dart';
 
-/// Упражнение в тренировке. Данные каталога доступны при загрузке истории.
+/// Упражнение в тренировке. Данные каталога доступны при загрузке деталей тренировки.
 class WorkoutExerciseEntity {
   final int? workoutExerciseId;
   final int? workoutId;
   final int exerciseId;
   final ExerciseEntity? exercise;
   final double volume;
-  final String? notes;
 
   /// Все подходы этого упражнения в тренировке (опционально)
   final List<SetEntity>? sets;
@@ -18,7 +17,6 @@ class WorkoutExerciseEntity {
     this.workoutId,
     required this.exerciseId,
     this.exercise,
-    this.notes,
     double? volume,
     List<SetEntity>? sets = const [],
   })  : assert(exercise == null || exercise.exerciseId == exerciseId),
@@ -41,7 +39,6 @@ class WorkoutExerciseEntity {
     int? workoutExerciseId,
     int? workoutId,
     int? exerciseId,
-    String? notes,
     List<SetEntity>? sets,
   }) {
     return WorkoutExerciseEntity(
@@ -51,7 +48,6 @@ class WorkoutExerciseEntity {
       exercise:
           exerciseId == null || exerciseId == this.exerciseId ? exercise : null,
       volume: sets == null ? volume : null,
-      notes: notes ?? this.notes,
       sets: sets ?? this.sets,
     );
   }

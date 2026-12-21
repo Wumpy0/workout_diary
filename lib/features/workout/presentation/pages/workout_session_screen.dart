@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_page_bar.dart';
 import '../../../exercises/domain/entities/exercise_entity.dart';
-import '../../../exercises/presentation/providers/exercise_presentation_providers.dart';
 import '../../domain/entities/workout_exercise_entity.dart';
 import '../widgets/expandable_exercise_widget.dart';
 import '../widgets/workout_scaffold.dart';
@@ -66,45 +64,22 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                 final item = widget.items[index];
                 final id =
                     widget.keyFor?.call(item) ?? item.workoutExerciseId ?? item;
-                Widget buildItem(ExerciseEntity exercise) {
-                  return ExpandableExerciseWidget(
-                    key: ValueKey(id),
-                    exercise: exercise,
-                    sets: item.sets ?? const [],
-                    expanded: _expanded.contains(id),
-                    onToggle: () => setState(() {
-                      if (!_expanded.remove(id)) _expanded.add(id);
-                    }),
-                    onAddSet: () => widget.onOpenForm(exercise, index, null),
-                    onEditSet: (set) => widget.onOpenForm(exercise, index, set),
-                    onDeleteSet: (set) => widget.onDelete(index, set),
-                  );
+                final exercise = item.exercise;
+                if (exercise == null) {
+                  return const Text('Упражнение не найдено');
                 }
-
-                if (item.exercise case final exercise?) {
-                  return buildItem(exercise);
-                }
-                final provider = getExerciseByIdProvider(item.exerciseId);
-                return Consumer(
-                    key: ValueKey(id),
-                    builder: (context, ref, child) {
-                      return ref.watch(provider).when(
-                            loading: () => const SizedBox(
-                                height: 75,
-                                child:
-                                    Center(child: CircularProgressIndicator())),
-                            error: (_, stack) => TextButton(
-                                onPressed: () => ref.invalidate(provider),
-                                child: const Text(
-                                    'Не удалось загрузить упражнение. Повторить')),
-                            data: (exercise) {
-                              if (exercise == null) {
-                                return const Text('Упражнение не найдено');
-                              }
-                              return buildItem(exercise);
-                            },
-                          );
-                    });
+                return ExpandableExerciseWidget(
+                  key: ValueKey(id),
+                  exercise: exercise,
+                  sets: item.sets ?? const [],
+                  expanded: _expanded.contains(id),
+                  onToggle: () => setState(() {
+                    if (!_expanded.remove(id)) _expanded.add(id);
+                  }),
+                  onAddSet: () => widget.onOpenForm(exercise, index, null),
+                  onEditSet: (set) => widget.onOpenForm(exercise, index, set),
+                  onDeleteSet: (set) => widget.onDelete(index, set),
+                );
               },
             ),
     );

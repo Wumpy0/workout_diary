@@ -75,7 +75,7 @@ void main() {
         createdAt: DateTime.utc(2026),
         completedAt: DateTime.utc(2026, 1, 1, 1));
     expect(workout.duration, 60);
-    expect(workout.copyWith(notes: 'тест', workoutExercises: []).duration, 60);
+    expect(workout.copyWith(workoutExercises: []).duration, 60);
     expect(
         workout.copyWith(createdAt: DateTime.utc(2026, 1, 1, 0, 10)).duration,
         50);
@@ -83,7 +83,7 @@ void main() {
         120);
   });
 
-  test('Замена списка пересчитывает объём, правка заметок сохраняет его', () {
+  test('Замена списка пересчитывает объём, изменение ID сохраняет его', () {
     // Разные контрольные значения позволяют заметить случайный пересчёт.
     const stored = SetEntity(
         setId: 1,
@@ -107,8 +107,8 @@ void main() {
     expect(stored.copyWith(notes: 'тест').volume, 121);
     expect(stored.copyWith(weight: 15).volume, 180);
     expect(stored.copyWith(reps: 5).volume, 50);
-    expect(exercise.copyWith(notes: 'тест').volume, 122);
-    expect(workout.copyWith(notes: 'тест').volume, 123);
+    expect(exercise.copyWith(workoutExerciseId: 2).volume, 122);
+    expect(workout.copyWith(workoutId: 43).volume, 123);
     expect(workout.copyWith(completedAt: DateTime(2027)).volume, 123);
     final loaded = exercise.copyWith(sets: [stored]);
     expect(loaded.volume, 121);

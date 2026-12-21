@@ -23,12 +23,6 @@ class WorkoutExercises extends Table {
   /// Средняя интенсивность для этого упражнения (0-100)
   RealColumn get intensityAvg => real().withDefault(const Constant(0))();
 
-  /// Среднее утомление от этого упражнения (0-100)
-  RealColumn get fatigueAvg => real().withDefault(const Constant(0))();
-
-  /// Примечания к упражнению
-  TextColumn get notes => text().withDefault(const Constant(''))();
-
   /// Порядковый номер
   IntColumn get order => integer().withDefault(const Constant(0))();
 }

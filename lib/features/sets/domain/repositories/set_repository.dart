@@ -1,9 +1,6 @@
 import '../entities/set_entity.dart';
 
 abstract class SetRepository {
-  /// Получить все подходы упражнения
-  Future<List<SetEntity>> getSetsForExercise(int workoutExerciseId);
-
   /// Получить все подходы упражнения (Stream)
   Stream<List<SetEntity>> watchSetsForExercise(int workoutExerciseId);
 

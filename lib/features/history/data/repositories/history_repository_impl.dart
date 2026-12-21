@@ -1,17 +1,22 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
-import '../../../exercises/domain/entities/exercise_entity.dart';
 import '../../../sets/domain/entities/set_entity.dart';
 import '../../../workout/domain/entities/workout_entity.dart';
-import '../../../workout/domain/entities/workout_exercise_entity.dart';
+import '../../../workout/domain/repositories/workout_repository.dart';
 import '../../domain/entities/workout_details.dart';
 import '../../domain/repositories/history_repository.dart';
 import '../../domain/usecases/history_exception.dart';
 
 class HistoryRepositoryImpl implements HistoryRepository {
   final AppDatabase _db;
-  HistoryRepositoryImpl({required AppDatabase database}) : _db = database;
+  final WorkoutRepository _workoutRepository;
+
+  HistoryRepositoryImpl({
+    required AppDatabase database,
+    required WorkoutRepository workoutRepository,
+  })  : _db = database,
+        _workoutRepository = workoutRepository;
 
   Expression<bool> _range(DateTime start, DateTime end) {
     final date = _db.workouts.createdAt;
@@ -30,88 +35,6 @@ class HistoryRepositoryImpl implements HistoryRepository {
         }).toSet());
   }
 
-  JoinedSelectStatement<HasResultSet, dynamic> _query(Expression<bool> filter) {
-    final w = _db.workouts;
-    final we = _db.workoutExercises;
-    final e = _db.exercises;
-    final s = _db.sets;
-    return _db.select(w).join([
-      leftOuterJoin(we, we.workoutId.equalsExp(w.workoutId)),
-      leftOuterJoin(e, e.exerciseId.equalsExp(we.exerciseId)),
-      leftOuterJoin(s, s.workoutExerciseId.equalsExp(we.workoutExerciseId)),
-    ])
-      ..where(w.completedAt.isNotNull() & filter)
-      ..orderBy([
-        OrderingTerm.asc(w.createdAt),
-        OrderingTerm.asc(w.workoutId),
-        OrderingTerm.asc(we.order),
-        OrderingTerm.asc(we.workoutExerciseId),
-        OrderingTerm.asc(s.order),
-        OrderingTerm.asc(s.setId)
-      ]);
-  }
-
-  List<WorkoutEntity> _mapRows(List<TypedResult> rows) {
-    final sessions = <int, WorkoutData>{};
-    final items = <int, Map<int, (WorkoutExerciseData, ExerciseEntity)>>{};
-    final sets = <int, List<SetEntity>>{};
-    for (final row in rows) {
-      final workout = row.readTable(_db.workouts);
-      final id = workout.workoutId;
-      sessions[id] = workout;
-      final item = row.readTableOrNull(_db.workoutExercises);
-      if (item == null) continue;
-      final entry = item.workoutExerciseId;
-      final exercise = row.readTable(_db.exercises);
-      (items[id] ??= {})[entry] ??= (
-        item,
-        ExerciseEntity(
-            exerciseId: exercise.exerciseId,
-            name: exercise.name,
-            muscleGroup: exercise.muscleGroup,
-            type: exercise.type,
-            createdAt: exercise.createdAt,
-            description: exercise.description)
-      );
-      final set = row.readTableOrNull(_db.sets);
-      if (set != null) {
-        (sets[entry] ??= []).add(SetEntity(
-            setId: set.setId,
-            workoutExerciseId: entry,
-            volume: set.volume,
-            weight: set.weight,
-            reps: set.reps,
-            restTime: set.restTime,
-            notes: set.notes));
-      }
-    }
-    return [
-      for (final w in sessions.values)
-        WorkoutEntity(
-            workoutId: w.workoutId,
-            createdAt: w.createdAt,
-            completedAt: w.completedAt,
-            notes: w.notes,
-            volume: w.volume,
-            workoutExercises: [
-              for (final (item, exercise) in (items[w.workoutId] ?? {}).values)
-                WorkoutExerciseEntity(
-                    workoutExerciseId: item.workoutExerciseId,
-                    workoutId: w.workoutId,
-                    exerciseId: item.exerciseId,
-                    exercise: exercise,
-                    notes: item.notes,
-                    volume: item.volume,
-                    sets: sets[item.workoutExerciseId] ?? const []),
-            ])
-    ];
-  }
-
-  @override
-  Stream<List<WorkoutEntity>> watchSessions(DateTime start, DateTime end) {
-    return _query(_range(start, end)).watch().map(_mapRows);
-  }
-
   @override
   Future<void> save(WorkoutEntity original, WorkoutEntity edited) {
     return _db.transaction(() async {
@@ -119,10 +42,10 @@ class HistoryRepositoryImpl implements HistoryRepository {
       if (id == null || id != edited.workoutId) {
         throw HistoryException('Неверный ID тренировки');
       }
-      final current =
-          _mapRows(await _query(_db.workouts.workoutId.equals(id)).get())
-              .singleOrNull;
-      if (current == null || !current.matches(original)) {
+      final current = await _workoutRepository.getWorkoutWithDetails(id);
+      if (current == null ||
+          current.completedAt == null ||
+          !current.matches(original)) {
         throw HistoryException('Тренировка изменилась. Откройте её заново.');
       }
       final remaining = {
@@ -136,7 +59,7 @@ class HistoryRepositoryImpl implements HistoryRepository {
         }
         final entryId = item.workoutExerciseId ??
             await _db.addExerciseToWorkout(
-                workoutId: id, exerciseId: item.exerciseId, notes: item.notes);
+                workoutId: id, exerciseId: item.exerciseId);
         await _saveSets(entryId, old?.loadedSets ?? const [], item.loadedSets);
       }
       for (final item in remaining.values.toList().reversed) {

@@ -3,7 +3,6 @@ import 'workout_exercise_entity.dart';
 /// Сущность тренировки
 class WorkoutEntity {
   final int? workoutId;
-  final String notes;
   final double volume;
   final DateTime createdAt;
   final DateTime? completedAt;
@@ -13,7 +12,6 @@ class WorkoutEntity {
 
   WorkoutEntity({
     this.workoutId,
-    this.notes = '',
     required this.createdAt,
     this.completedAt,
     double? volume,
@@ -40,14 +38,12 @@ class WorkoutEntity {
 
   WorkoutEntity copyWith({
     int? workoutId,
-    String? notes,
     DateTime? createdAt,
     DateTime? completedAt,
     List<WorkoutExerciseEntity>? workoutExercises,
   }) {
     return WorkoutEntity(
       workoutId: workoutId ?? this.workoutId,
-      notes: notes ?? this.notes,
       volume: workoutExercises == null ? volume : null,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,

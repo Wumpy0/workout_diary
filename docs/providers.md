@@ -26,11 +26,12 @@ flowchart TD
     Calculator[strengthIndexCalculatorProvider] --> Strength
     Strength --> Chart[strengthIndexProvider]
     WorkoutExerciseRepo --> WorkoutUseCases
-    SetRepo --> WorkoutUseCases
     SetRepo --> SetUseCases[Set use cases]
     SetUseCases --> SetForm[Добавление, редактирование и удаление подходов]
     WorkoutUseCases --> WorkoutUI[Workout presentation providers]
     DB --> HistoryRepo[historyRepositoryProvider]
+    WorkoutRepo --> HistoryRepo
+    WorkoutRepo --> HistoryUseCases
     HistoryRepo --> HistoryUseCases[History use cases]
     HistoryUseCases --> HistoryUI[History presentation providers]
 ```
@@ -46,6 +47,7 @@ flowchart TD
 | `userRepositoryProvider` | `UserRepositoryImpl`, связанный с базой. |
 | `workoutRepositoryProvider` | `WorkoutRepositoryImpl`, связанный с базой. |
 | `workoutExerciseRepositoryProvider` | `WorkoutExerciseRepositoryImpl`, связанный с базой. |
+| `historyRepositoryProvider` | `HistoryRepositoryImpl` для календаря и сохранения изменений. |
 | `setRepositoryProvider` | `SetRepositoryImpl`, связанный с базой. |
 
 ## Use case-провайдеры
@@ -58,7 +60,7 @@ flowchart TD
 | Exercises | `watchRecentExercisesUseCaseProvider`, `watchExerciseMuscleGroupsUseCaseProvider`, `watchExerciseTypesUseCaseProvider`, `watchExercisesByCriteriaUseCaseProvider`, `getExerciseByIdUseCaseProvider`, `createExerciseUseCaseProvider` |
 | Profile | `getCurrentUserUseCaseProvider`, `createUserProfileUseCaseProvider`, `updateUserProfileUseCaseProvider` |
 | Sets | `addSetUseCaseProvider`, `updateSetUseCaseProvider`, `deleteSetUseCaseProvider` |
-| Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
+| Workout | `addExerciseWithFirstSetUseCaseProvider`, `getWorkoutByIdUseCaseProvider`, `getWorkoutWithDetailsUseCaseProvider`, `watchActiveWorkoutWithDetailsUseCaseProvider`, `completeWorkoutUseCaseProvider`, `getActiveWorkoutUseCaseProvider`, `hasActiveWorkoutUseCaseProvider`, `watchUserWorkoutsUseCaseProvider` |
 | History | `watchWorkoutDaysUseCaseProvider`, `watchDayWorkoutsUseCaseProvider`, `saveWorkoutEditsUseCaseProvider` |
 
 Сами use case-ы и бизнес-правила находятся в `domain/usecases`, а не в этих фабриках.
@@ -73,7 +75,6 @@ flowchart TD
 | `exerciseMuscleGroupsProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные группы мышц через `watchExerciseMuscleGroupsUseCaseProvider`. |
 | `exerciseTypesProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные типы упражнений через `watchExerciseTypesUseCaseProvider`. |
 | `exerciseSearchProvider(criteria)` | `StreamProvider.autoDispose.family<List<ExerciseEntity>, ExerciseSearchCriteria>` | Результаты поиска через `watchExercisesByCriteriaUseCaseProvider`. Фильтры получают варианты независимо от поиска. |
-| `getExerciseByIdProvider(id)` | `FutureProvider.autoDispose.family<ExerciseEntity?, int>` | Загружает одно упражнение по ID; экземпляр привязан к ID и может освобождаться, когда на него больше не подписаны. |
 
 ### Profile
 
@@ -97,7 +98,7 @@ flowchart TD
 | Провайдер | Тип / результат | Для чего |
 | --- | --- | --- |
 | `userWorkoutsStreamProvider` | `StreamProvider<List<WorkoutEntity>>` | Следит за тренировками через `watchUserWorkoutsUseCaseProvider`. |
-| `currentWorkoutWithDetailsProvider` | `FutureProvider<WorkoutEntity?>` | Загружает активную тренировку вместе с упражнениями и подходами. |
+| `currentWorkoutWithDetailsProvider` | `StreamProvider.autoDispose<WorkoutEntity?>` | Следит за активной тренировкой, упражнениями и подходами через общий JOIN в Drift. |
 | `getWorkoutByIdProvider(id)` | `FutureProvider.autoDispose.family<WorkoutEntity?, int>` | Загружает тренировку по ID. |
 | `hasOngoingWorkoutProvider` | `FutureProvider<bool>` | Проверяет наличие активной тренировки; используется, в частности, на splash-экране. |
 
@@ -111,7 +112,7 @@ flowchart TD
 | `dayWorkoutsProvider(day)` | `StreamProvider.autoDispose.family` | Завершённые тренировки за локальный день по времени начала, затем по ID. |
 | `workoutEditProvider(original)` | `NotifierProvider.autoDispose.family` | Редактируемая копия `WorkoutEntity` со списками упражнений и подходов. Галочка сохраняет изменения одной транзакцией. Пустой список упражнений удаляет тренировку. |
 
-Обе выборки наблюдают за Drift через `historyRepositoryProvider`. Дата хранится на экране истории. Редактор открывается с неизменяемым снимком выбранной тренировки. При выходе без сохранения копия освобождается.
+Календарь получает даты через `historyRepositoryProvider`, а список тренировок за день — через `workoutRepositoryProvider`. При сохранении история повторно читает тренировку через `WorkoutRepository` внутри транзакции. Дата хранится на экране истории. Редактор открывается с неизменяемым снимком выбранной тренировки. При выходе без сохранения копия освобождается.
 
 ## Как читать их в коде
 
@@ -123,7 +124,6 @@ flowchart TD
 
 ## На что обратить внимание
 
-- `userWorkoutsStreamProvider` преобразует состояния загрузки и ошибки `userIdProvider` в пустой stream; ошибка в этом месте не попадёт в UI как ошибка `AsyncValue`.
 - `WorkoutScreen` выбирает `WorkoutExercisesScreen` или `WorkoutSessionScreen` по значению `currentWorkoutWithDetailsProvider` и передаёт обработчики действий.
 
 ## Где искать исходники

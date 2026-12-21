@@ -14,6 +14,15 @@ abstract class WorkoutRepository {
   /// Получить тренировку по ID
   Future<WorkoutEntity?> getWorkoutById(int workoutId);
 
+  /// Полная тренировка с данными каталога и подходами.
+  Future<WorkoutEntity?> getWorkoutWithDetails(int workoutId);
+
+  Stream<WorkoutEntity?> watchCurrentWorkoutWithDetails();
+
+  /// Завершённые тренировки с упражнениями и подходами за интервал [start, end).
+  Stream<List<WorkoutEntity>> watchCompletedWorkoutsWithDetails(
+      DateTime start, DateTime end);
+
   /// Получить тренировки за конкретный период
   Future<List<WorkoutEntity>> getWorkoutsByDateRange({
     required DateTime startDate,
@@ -35,7 +44,6 @@ abstract class WorkoutRepository {
 
   /// Создать новую тренировку
   Future<int> createWorkout({
-    String? notes,
     DateTime? createdAt,
     DateTime? completedAt,
   });

@@ -8,12 +8,6 @@ class SetRepositoryImpl implements SetRepository {
   SetRepositoryImpl({required AppDatabase database}) : _database = database;
 
   @override
-  Future<List<SetEntity>> getSetsForExercise(int workoutExerciseId) async {
-    final sets = await _database.getSetsForExercise(workoutExerciseId);
-    return sets.map(_setDataToEntity).toList();
-  }
-
-  @override
   Stream<List<SetEntity>> watchSetsForExercise(int workoutExerciseId) =>
       _database.watchSetsForExercise(workoutExerciseId).map(
             (sets) => sets.map(_setDataToEntity).toList(),

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../sets/data/providers/set_data_providers.dart';
 import '../../data/providers/workout_data_providers.dart';
 import '../usecases/workout_use_cases.dart';
 
@@ -12,13 +11,13 @@ final getWorkoutByIdUseCaseProvider = Provider<GetWorkoutByIdUseCase>((ref) {
 final getWorkoutWithDetailsUseCaseProvider =
     Provider<GetWorkoutWithDetailsUseCase>((ref) {
   final workoutRepo = ref.watch(workoutRepositoryProvider);
-  final workoutExerciseRepo = ref.watch(workoutExerciseRepositoryProvider);
-  final setRepo = ref.watch(setRepositoryProvider);
-  return GetWorkoutWithDetailsUseCase(
-    workoutRepository: workoutRepo,
-    workoutExerciseRepository: workoutExerciseRepo,
-    setRepository: setRepo,
-  );
+  return GetWorkoutWithDetailsUseCase(workoutRepository: workoutRepo);
+});
+
+final watchActiveWorkoutWithDetailsUseCaseProvider =
+    Provider<WatchActiveWorkoutWithDetailsUseCase>((ref) {
+  final workoutRepo = ref.watch(workoutRepositoryProvider);
+  return WatchActiveWorkoutWithDetailsUseCase(workoutRepository: workoutRepo);
 });
 
 final completeWorkoutUseCaseProvider = Provider<CompleteWorkoutUseCase>((ref) {

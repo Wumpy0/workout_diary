@@ -79,7 +79,6 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
     _busy = true;
     try {
       await ref.read(deleteSetUseCaseProvider)(id);
-      if (mounted) ref.invalidate(currentWorkoutWithDetailsProvider);
     } catch (error) {
       if (mounted) _showErrorSnackBar('Не удалось удалить подход');
     } finally {
@@ -128,9 +127,6 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
                 },
               )),
     );
-    if (result != null && mounted) {
-      ref.invalidate(currentWorkoutWithDetailsProvider);
-    }
     return result != null;
   }
 
@@ -148,8 +144,6 @@ class _WorkoutContentState extends ConsumerState<_WorkoutContent> {
       await completeWorkoutUseCase(id);
 
       if (mounted) {
-        ref.invalidate(currentWorkoutWithDetailsProvider);
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Тренировка завершена и сохранена!'),

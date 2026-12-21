@@ -25,12 +25,10 @@ class WorkoutExerciseRepositoryImpl implements WorkoutExerciseRepository {
   Future<int> addExerciseToWorkout({
     required int workoutId,
     required int exerciseId,
-    String? notes,
   }) =>
       _database.addExerciseToWorkout(
         workoutId: workoutId,
         exerciseId: exerciseId,
-        notes: notes,
       );
 
   @override
@@ -46,6 +44,5 @@ class WorkoutExerciseRepositoryImpl implements WorkoutExerciseRepository {
           workoutId: data.workoutId,
           exerciseId: data.exerciseId,
           volume: data.volume,
-          notes: data.notes,
           sets: null);
 }
