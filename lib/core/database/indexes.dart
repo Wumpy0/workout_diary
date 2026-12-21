@@ -2,6 +2,10 @@ part of 'app_database.dart';
 
 extension _DatabaseIndexes on AppDatabase {
   Future<void> _createIndexes() async {
+    // SQLite использует exercise_id (rowid) для одинаковых имён.
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_exercises_name ON exercises(normalized_name)',
+    );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_workouts_createdAt ON workouts(created_at)',
     );

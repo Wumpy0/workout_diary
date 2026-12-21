@@ -17,27 +17,73 @@ class WorkoutSetRow extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
+  void _showNote(BuildContext context, String note) {
+    final colors = context.themeColors;
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: colors.surfaceColor,
+        scrollable: true,
+        title: Text('Заметка к подходу $number'),
+        content: SelectableText(
+          note,
+          style: TextStyle(color: colors.textPrimaryColor),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final secondary = TextStyle(
         color: colors.textSecondaryColor, fontSize: AppConstants.fontSizeSmall);
+    final note = set.notes.trim();
+    final details = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+      child: Row(children: [
+        SizedBox(
+            width: 30,
+            child:
+                Text('$number', style: secondary, textAlign: TextAlign.center)),
+        Expanded(
+            child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: formatSetNumber(set.weight)),
+                  TextSpan(text: ' кг  ×  ', style: secondary),
+                  TextSpan(text: '${set.reps}'),
+                  TextSpan(text: ' повт.', style: secondary),
+                ]),
+                style: TextStyle(
+                    color: colors.textPrimaryColor,
+                    fontWeight: AppConstants.fontWeightSemiBold))),
+        if (note.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppConstants.paddingXSmall),
+            child: Icon(Icons.sticky_note_2_outlined,
+                size: AppConstants.iconSize20, color: colors.accentColor),
+          ),
+      ]),
+    );
     return Row(children: [
-      SizedBox(
-          width: 30,
-          child:
-              Text('$number', style: secondary, textAlign: TextAlign.center)),
       Expanded(
-          child: Text.rich(
-              TextSpan(children: [
-                TextSpan(text: formatSetNumber(set.weight)),
-                TextSpan(text: ' кг  ×  ', style: secondary),
-                TextSpan(text: '${set.reps}'),
-                TextSpan(text: ' повт.', style: secondary),
-              ]),
-              style: TextStyle(
-                  color: colors.textPrimaryColor,
-                  fontWeight: AppConstants.fontWeightSemiBold))),
+        child: note.isEmpty
+            ? details
+            : Tooltip(
+                message: 'Заметка к подходу $number',
+                child: InkWell(
+                  onTap: () => _showNote(context, note),
+                  child: details,
+                ),
+              ),
+      ),
       if (onEdit != null)
         IconButton(
             tooltip: 'Редактировать подход $number',

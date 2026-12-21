@@ -84,7 +84,7 @@ flowchart TD
 | `recentExercisesProvider` | `StreamProvider.autoDispose<List<ExerciseEntity>>` | Через `watchRecentExercisesUseCaseProvider` показывает уникальные упражнения из завершённых тренировок по убыванию даты завершения. Без истории возвращает первые 10 упражнений по названию. |
 | `exerciseMuscleGroupsProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные группы мышц через `watchExerciseMuscleGroupsUseCaseProvider`. |
 | `exerciseTypesProvider` | `StreamProvider.autoDispose<List<String>>` | Уникальные типы упражнений через `watchExerciseTypesUseCaseProvider`. |
-| `exerciseSearchProvider(criteria)` | `StreamProvider.autoDispose.family<List<ExerciseEntity>, ExerciseSearchCriteria>` | Результаты поиска через `watchExercisesByCriteriaUseCaseProvider`. Фильтры получают варианты независимо от поиска. |
+| `exerciseSearchProvider((criteria: …, page: …))` | `StreamProvider.autoDispose.family` | Возвращает страницу из 20 упражнений и признак `hasMore`. Подписка на следующую страницу создаётся при прокрутке. Фильтры получают варианты независимо от поиска. |
 
 ### Profile
 

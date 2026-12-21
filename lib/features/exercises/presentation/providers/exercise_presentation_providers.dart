@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/exercise_search_criteria.dart';
 import '../../domain/entities/exercise_entity.dart';
 import '../../domain/providers/exercise_domain_providers.dart';
+import '../../domain/usecases/watch_exercises_by_criteria_use_case.dart';
 
 final exerciseMuscleGroupsProvider =
     StreamProvider.autoDispose<List<String>>((ref) {
@@ -16,9 +17,10 @@ final exerciseTypesProvider = StreamProvider.autoDispose<List<String>>((ref) {
 });
 
 final exerciseSearchProvider = StreamProvider.autoDispose
-    .family<List<ExerciseEntity>, ExerciseSearchCriteria>((ref, criteria) {
+    .family<ExercisePage, ({ExerciseSearchCriteria criteria, int page})>(
+        (ref, request) {
   final watchExercises = ref.watch(watchExercisesByCriteriaUseCaseProvider);
-  return watchExercises(criteria);
+  return watchExercises(request.criteria, page: request.page);
 });
 
 final recentExercisesProvider =

@@ -34,10 +34,15 @@ class ExerciseRepositoryImpl implements ExerciseRepository {
   /// Получить упражнения по фильтру
   @override
   Stream<List<ExerciseEntity>> watchExercisesByCriteria(
-      ExerciseSearchCriteria criteria) {
+    ExerciseSearchCriteria criteria, {
+    required int limit,
+    required int offset,
+  }) {
     return _database
         .watchExercisesByCriteria(
           query: criteria.query,
+          limit: limit,
+          offset: offset,
           muscleGroup: criteria.muscleGroup,
           type: criteria.type,
         )

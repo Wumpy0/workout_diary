@@ -45,17 +45,28 @@ extension ExerciseQueries on AppDatabase {
   /// Получить упражнения по фильтру
   Stream<List<ExerciseData>> watchExercisesByCriteria({
     required String query,
+    required int limit,
+    int offset = 0,
     String? muscleGroup,
     String? type,
   }) {
+    if (limit <= 0 || offset < 0) {
+      throw ArgumentError('Некорректные границы страницы');
+    }
     final normalizedName = exercises.normalizedName;
-    final term = _normalizeExerciseName(query);
-    final position = FunctionCallExpression<int>(
-      'instr',
-      [normalizedName, Variable.withString(term)],
-    );
+    final terms = _normalizeExerciseName(query)
+        .split(RegExp(r'\s+'))
+        .where((term) => term.isNotEmpty)
+        .toSet();
+    final positions = [
+      for (final term in terms)
+        FunctionCallExpression<int>(
+          'instr',
+          [normalizedName, Variable.withString(term)],
+        ),
+    ];
     final statement = select(exercises);
-    if (term.isNotEmpty) {
+    for (final position in positions) {
       statement.where((_) => position.isBiggerThanValue(0));
     }
     if (muscleGroup != null) {
@@ -65,10 +76,12 @@ extension ExerciseQueries on AppDatabase {
       statement.where((e) => e.type.equals(type));
     }
     statement.orderBy([
-      if (term.isNotEmpty) (_) => OrderingTerm.desc(position.equals(1)),
+      if (positions.isNotEmpty)
+        (_) => OrderingTerm.desc(positions.first.equals(1)),
       (_) => OrderingTerm.asc(normalizedName),
       (e) => OrderingTerm.asc(e.exerciseId),
     ]);
+    statement.limit(limit, offset: offset);
     return statement.watch();
   }
 

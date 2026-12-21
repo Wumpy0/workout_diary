@@ -2,9 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:workout_app/core/theme/app_theme.dart';
+import 'package:workout_app/features/sets/domain/entities/set_entity.dart';
 import 'package:workout_app/features/workout/presentation/pages/workout_session_screen.dart';
+import 'package:workout_app/features/workout/presentation/widgets/workout_set_row.dart';
 
 void main() {
+  testWidgets(
+      'Значок только у заполненной заметки, просмотр не вызывает редактирование',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 550));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var edited = false;
+    final note = List.filled(30, 'Пауза в нижней точке').join('\n');
+    final notes = ['', '  \n ', note];
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(children: [
+            for (final (index, text) in notes.indexed)
+              WorkoutSetRow(
+                set: SetEntity(weight: 125.5, reps: 10, notes: text),
+                number: index + 1,
+                onEdit: () => edited = true,
+                onDelete: () => fail('Удаление не ожидалось'),
+              ),
+          ]),
+        ),
+      ),
+    ));
+    final icon = find.byIcon(Icons.sticky_note_2_outlined);
+    expect(icon, findsOneWidget);
+    expect(find.byTooltip('Заметка к подходу 3'), findsOneWidget);
+    await tester.tap(icon);
+    await tester.pumpAndSettle();
+    expect(find.text(note), findsOneWidget);
+    await tester.tap(find.text('Закрыть'));
+    await tester.pumpAndSettle();
+    expect(edited, isFalse);
+    await tester.tap(find.byTooltip('Редактировать подход 3'));
+    expect(edited, isTrue);
+  });
+
   testWidgets(
       'Отдельный экран тренировки вызывает переданные действия и поддерживает возврат',
       (tester) async {

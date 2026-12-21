@@ -25,8 +25,9 @@ void main() {
       () async {
     final recent = db.watchRecentExercises(fallbackLimit: 10);
     final first = await recent.first;
-    final sorted = await db.watchExercisesByCriteria(query: '').first;
-    expect(first, sorted.take(10).toList());
+    final sorted =
+        await db.watchExercisesByCriteria(query: '', limit: 10).first;
+    expect(first, sorted);
     final old = await db.createWorkout(completedAt: DateTime(2026, 1, 1));
     await add(old, 0);
     await add(old, 1);

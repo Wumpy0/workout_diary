@@ -303,6 +303,10 @@ void main() {
     await tap(find.text('Сегодня'));
     await tap(find.text(exercise.name));
     expect(find.byTooltip('Удалить подход 1'), findsNothing);
+    await tap(find.byTooltip('Заметка к подходу 1'));
+    expect(find.text('тест'), findsOneWidget);
+    await tap(find.text('Закрыть'));
+    expect(find.byType(AlertDialog), findsNothing);
     Future<void> edit() async {
       await tap(find.byTooltip('Редактировать тренировку 1'));
       await tap(find.text(exercise.name));

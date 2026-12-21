@@ -16,7 +16,10 @@ abstract class ExerciseRepository {
 
   /// Получить упражнения по фильтру
   Stream<List<ExerciseEntity>> watchExercisesByCriteria(
-      ExerciseSearchCriteria criteria);
+    ExerciseSearchCriteria criteria, {
+    required int limit,
+    required int offset,
+  });
 
   /// Получить упражнения по группе мышц
   Future<List<ExerciseEntity>> getExercisesByMuscleGroup(String muscleGroup);

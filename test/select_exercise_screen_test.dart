@@ -19,10 +19,10 @@ void main() {
               : Stream.value(['Спина'])),
           exerciseTypesProvider
               .overrideWith((ref) => Stream.value(['Базовое'])),
-          exerciseSearchProvider.overrideWith((ref, criteria) {
-            selectedType = criteria.type;
-            selectedGroup = criteria.muscleGroup;
-            return Stream.value(<ExerciseEntity>[]);
+          exerciseSearchProvider.overrideWith((ref, request) {
+            selectedType = request.criteria.type;
+            selectedGroup = request.criteria.muscleGroup;
+            return Stream.value((items: <ExerciseEntity>[], hasMore: false));
           }),
         ],
         child: MaterialApp(
@@ -53,6 +53,76 @@ void main() {
     expect(attempts, 2);
   });
 
+  testWidgets(
+      'Прокрутка подгружает страницу, повтор сохраняет список, поиск сбрасывает страницы',
+      (tester) async {
+    final requests = <(String, int)>[];
+    int? selected;
+    var fail = true;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        exerciseMuscleGroupsProvider
+            .overrideWith((ref) => Stream.value(['Спина'])),
+        exerciseTypesProvider.overrideWith((ref) => Stream.value(['Базовое'])),
+        exerciseSearchProvider.overrideWith((ref, request) {
+          final query = request.criteria.query;
+          requests.add((query, request.page));
+          if (request.page == 1 && fail) {
+            fail = false;
+            return Stream.error(Exception('Ошибка'));
+          }
+          final more = query.isEmpty && request.page == 0;
+          return Stream.value((
+            items: List.generate(more ? 20 : 1, (index) {
+              final id = 1 + index + 20 * request.page;
+              return ExerciseEntity(
+                exerciseId: id,
+                name: 'Упражнение $id',
+                muscleGroup: 'Спина',
+                type: 'Базовое',
+                createdAt: DateTime(2026),
+              );
+            }),
+            hasMore: more,
+          ));
+        }),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: SelectExerciseScreen(onSelect: (exercise) async {
+          selected = exercise.exerciseId;
+          return false;
+        }),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(requests, [('', 0)]);
+    final scroll =
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(requests, [('', 0), ('', 1)]);
+    expect(find.text('Упражнение 20'), findsOneWidget);
+    final retry = find.text('Не удалось загрузить упражнения. Повторить');
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    final last = find.text('Упражнение 21');
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(selected, 21);
+    expect(requests, [('', 0), ('', 1), ('', 1)]);
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Тяга');
+    await tester.pumpAndSettle();
+    expect(requests.where((request) => request.$1 == 'Тяга'), [('Тяга', 0)]);
+    expect(find.text('Упражнение 1'), findsOneWidget);
+  });
+
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     testWidgets('Поиск и очистка на узком экране, ${theme.brightness}',
         (tester) async {
@@ -72,10 +142,13 @@ void main() {
                 .overrideWith((ref) => Stream.value(['Грудь'])),
             exerciseTypesProvider
                 .overrideWith((ref) => Stream.value(['Базовое'])),
-            exerciseSearchProvider.overrideWith((ref, criteria) => Stream.value(
-                items
-                    .where((item) => item.name.contains(criteria.query))
-                    .toList())),
+            exerciseSearchProvider.overrideWith((ref, request) => Stream.value((
+                  items: items
+                      .where(
+                          (item) => item.name.contains(request.criteria.query))
+                      .toList(),
+                  hasMore: false,
+                ))),
           ],
           child: MaterialApp(
               theme: theme,

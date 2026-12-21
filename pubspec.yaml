@@ -37,12 +37,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/exercises_v2.json
+    - assets/exercises.json
     - assets/muscle_maps/
     - assets/icons/navigation/
     - assets/streak-flames/
-
-  # fonts:
-  #   - family: Roboto
-  #     fonts:
-  #       - asset: fonts/Roboto-Regular.ttf

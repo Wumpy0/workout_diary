@@ -107,6 +107,26 @@ void main() {
             ])),
       ], child: MaterialApp(theme: theme, home: const HomeScreen())));
       await tester.pumpAndSettle();
+      Future<void> checkInfo(String title, String example) async {
+        final button = find.byTooltip('О графике «$title»');
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(find.descendant(
+          of: button,
+          matching: find.byIcon(Icons.info_outline),
+        ));
+        await tester.pumpAndSettle();
+        expect(
+            find.descendant(
+                of: find.byType(AlertDialog), matching: find.text(title)),
+            findsOneWidget);
+        expect(find.textContaining(example), findsOneWidget);
+        await tester.tap(find.text('Понятно'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      }
+
+      await checkInfo('Индекс силы', '100 пунктов');
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(find.text('Объём'), findsOneWidget);
@@ -117,6 +137,8 @@ void main() {
       expect(find.text('−7,5 п.п.'), findsOneWidget);
       expect(find.byTooltip('08.12.2026 · Пока нет оценки'), findsOneWidget);
       expect(find.byTooltip('09.12.2026 · Объём 750 кг'), findsOneWidget);
+      await checkInfo('Объём', '600 кг');
+      await checkInfo('Интенсивность', 'процентных пунктах');
     });
 
     testWidgets('Календарь и переход в историю, ${theme.brightness}',

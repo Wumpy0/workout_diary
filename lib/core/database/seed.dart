@@ -3,7 +3,7 @@ part of 'app_database.dart';
 extension _DatabaseSeed on AppDatabase {
   /// Заполняет справочник из каталога, включённого в сборку.
   Future<void> _seedExercises() async {
-    final source = await rootBundle.loadString('assets/exercises_v2.json');
+    final source = await rootBundle.loadString('assets/exercises.json');
     final catalog = jsonDecode(source) as List<dynamic>;
     final rows = [
       for (final entry in catalog.cast<Map<String, dynamic>>())
