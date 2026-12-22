@@ -43,7 +43,7 @@ void main() {
     await tester.tap(icon);
     await tester.pumpAndSettle();
     expect(find.text(note), findsOneWidget);
-    expect(find.text('Отдых: 90 сек'), findsOneWidget);
+    expect(find.text('Заметка к подходу 3'), findsOneWidget);
     await tester.tap(find.text('Закрыть'));
     await tester.pumpAndSettle();
     expect(edited, isFalse);

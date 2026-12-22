@@ -1,4 +1,4 @@
-package com.example.workout_app
+package wumpy0.workoutdiary
 
 import io.flutter.embedding.android.FlutterActivity
 
