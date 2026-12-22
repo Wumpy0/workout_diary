@@ -23,7 +23,8 @@ void main() {
           child: Column(children: [
             for (final (index, text) in notes.indexed)
               WorkoutSetRow(
-                set: SetEntity(weight: 125.5, reps: 10, notes: text),
+                set: SetEntity(
+                    weight: 125.5, reps: 10, notes: text, restTime: index * 45),
                 number: index + 1,
                 onEdit: () => edited = true,
                 onDelete: () => fail('Удаление не ожидалось'),
@@ -34,10 +35,15 @@ void main() {
     ));
     final icon = find.byIcon(Icons.sticky_note_2_outlined);
     expect(icon, findsOneWidget);
+    for (final seconds in [0, 45, 90]) {
+      expect(find.textContaining('Отдых: $seconds сек', findRichText: true),
+          findsOneWidget);
+    }
     expect(find.byTooltip('Заметка к подходу 3'), findsOneWidget);
     await tester.tap(icon);
     await tester.pumpAndSettle();
     expect(find.text(note), findsOneWidget);
+    expect(find.text('Отдых: 90 сек'), findsOneWidget);
     await tester.tap(find.text('Закрыть'));
     await tester.pumpAndSettle();
     expect(edited, isFalse);

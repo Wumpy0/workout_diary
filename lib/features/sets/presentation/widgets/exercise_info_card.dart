@@ -24,6 +24,7 @@ class ExerciseInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final image = muscleImages[exercise.muscleGroup];
+    final description = exercise.description?.trim() ?? '';
     return Container(
       padding:
           const EdgeInsets.symmetric(horizontal: AppConstants.paddingLarge),
@@ -54,18 +55,47 @@ class ExerciseInfoCard extends StatelessWidget {
                             color: colors.textSecondaryColor,
                             fontSize: AppConstants.fontSize13)),
                   ])),
-              Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                      color: colors.accentSurfaceColor,
-                      border: Border.all(color: colors.accentBorderColor),
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Text('${setIndex + 1}-й подход',
-                      style: TextStyle(
-                          color: colors.accentColor,
-                          fontSize: AppConstants.fontSizeSmall,
-                          fontWeight: AppConstants.fontWeightSemiBold))),
+              Transform.translate(
+                  offset:
+                      description.isEmpty ? Offset.zero : const Offset(0, -4),
+                  child: Column(children: [
+                    if (description.isNotEmpty)
+                      IconButton(
+                        tooltip: 'Описание упражнения',
+                        icon: Icon(Icons.info_outline,
+                            size: AppConstants.iconSize20,
+                            color: colors.accentColor),
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            backgroundColor: colors.surfaceColor,
+                            scrollable: true,
+                            title: Text(exercise.name),
+                            content: Text(description,
+                                style:
+                                    TextStyle(color: colors.textPrimaryColor)),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Закрыть'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                            color: colors.accentSurfaceColor,
+                            border: Border.all(color: colors.accentBorderColor),
+                            borderRadius: BorderRadius.circular(20)),
+                        child: Text('${setIndex + 1}-й подход',
+                            style: TextStyle(
+                                color: colors.accentColor,
+                                fontSize: AppConstants.fontSizeSmall,
+                                fontWeight: AppConstants.fontWeightSemiBold))),
+                  ])),
             ])),
         if (sets.isNotEmpty)
           SetHistoryWidget(

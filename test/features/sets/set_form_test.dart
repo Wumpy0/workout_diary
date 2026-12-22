@@ -14,6 +14,7 @@ void main() {
   final exercise = ExerciseEntity(
       exerciseId: 1,
       name: 'Жим гантелей',
+      description: 'Описание жима гантелей',
       muscleGroup: 'Грудь',
       type: '',
       createdAt: DateTime(2026));
@@ -47,6 +48,19 @@ void main() {
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
   }
+
+  testWidgets('Описание упражнения открывается над номером подхода', (t) async {
+    await open(t);
+    final info = find.byTooltip('Описание упражнения');
+    expect(t.getCenter(info).dy,
+        lessThan(t.getCenter(find.text('1-й подход')).dy));
+    await t.tap(info);
+    await t.pumpAndSettle();
+    expect(find.text(exercise.description!), findsOneWidget);
+    await t.tap(find.text('Закрыть'));
+    await t.pumpAndSettle();
+    expect(find.text('1-й подход'), findsOneWidget);
+  });
 
   testWidgets('Проверка ввода и сохранение первого подхода', (t) async {
     await open(t);

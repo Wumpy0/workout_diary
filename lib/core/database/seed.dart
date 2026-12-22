@@ -11,6 +11,7 @@ extension _DatabaseSeed on AppDatabase {
           name: entry['name'] as String,
           muscleGroup: entry['muscleGroup'] as String,
           type: entry['type'] as String,
+          description: Value(entry['description'] as String? ?? ''),
         ),
     ];
 

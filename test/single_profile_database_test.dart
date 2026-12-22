@@ -122,9 +122,14 @@ void main() {
     expect(catalog.map((row) => row.normalizedName).toSet(),
         hasLength(entries.length));
     expect(
-      catalog.map((row) => (row.name, row.muscleGroup, row.type)),
-      unorderedEquals(entries.map(
-          (entry) => (entry['name'], entry['muscleGroup'], entry['type']))),
+      catalog
+          .map((row) => (row.name, row.muscleGroup, row.type, row.description)),
+      unorderedEquals(entries.map((entry) => (
+            entry['name'],
+            entry['muscleGroup'],
+            entry['type'],
+            entry['description'] ?? ''
+          ))),
     );
   });
 

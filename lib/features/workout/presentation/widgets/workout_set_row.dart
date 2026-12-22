@@ -17,6 +17,8 @@ class WorkoutSetRow extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
+  String get _restLabel => 'Отдых: ${set.restTime} сек';
+
   void _showNote(BuildContext context, String note) {
     final colors = context.themeColors;
     showDialog<void>(
@@ -59,6 +61,7 @@ class WorkoutSetRow extends StatelessWidget {
                   TextSpan(text: ' кг  ×  ', style: secondary),
                   TextSpan(text: '${set.reps}'),
                   TextSpan(text: ' повт.', style: secondary),
+                  TextSpan(text: '\n$_restLabel', style: secondary),
                 ]),
                 style: TextStyle(
                     color: colors.textPrimaryColor,
